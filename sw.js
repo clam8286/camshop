@@ -1,11 +1,11 @@
 /* Cache the application shell only. Business data stays in IndexedDB. */
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const BASE = new URL('./', self.location.href);
 const PREFIX = 'camshop-shell-' + encodeURIComponent(BASE.pathname) + '-';
-const CACHE = PREFIX + VERSION + '-20261122';
+const CACHE = PREFIX + VERSION + '-20261122-b4';
 const SHELL_FILES = [
   './', './index.html', './app.js', './styles.css', './domain.js',
-  './photos.js', './zip.js', './backups.js', './decimal.js', './editors.js', './storage.js', './vault.js', './access-config.js', './manifest.webmanifest',
+  './chart.js', './input-numbers.js', './photos.js', './zip.js', './backups.js', './decimal.js', './editors.js', './storage.js', './vault.js', './access-config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 const SHELL_URLS = new Set(SHELL_FILES.map(path => new URL(path, BASE).href));

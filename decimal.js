@@ -20,7 +20,8 @@ export const div=(a,b)=>render(rounded(units(a)*SCALE,units(b)));
 export const cmp=(a,b)=>units(a)<units(b)?-1:units(a)>units(b)?1:0;
 export const sum=values=>render(Array.from(values).reduce((n,x)=>n+units(x),0n));
 export const abs=x=>render(units(x)<0n?-units(x):units(x));
-export function formatJPY(x){let cents=rounded(units(x),10n**16n),sign=cents<0n?'-':'';if(cents<0n)cents=-cents;const whole=String(cents/100n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');const part=String(cents%100n).padStart(2,'0').replace(/0+$/,'');return sign+whole+(part?','+part:'')+' ¥';}
+// Display drops the fractional yen toward zero; stored amounts remain exact.
+export function formatJPY(x){const value=units(x)/SCALE;return String(value).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'円';}
 
 // Keep original Swift Decimal token text (up to 38 significant digits) for
 // untouched imported amounts; arithmetic still rounds to fixed point 18.

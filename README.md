@@ -1,8 +1,26 @@
-# CamShop PWA 1.2.0
+# CamShop PWA 1.3.0
 
 Ứng dụng quản lý bán quần áo tại Nhật, giao diện tiếng Việt, dùng trên iPhone và Mac. Địa chỉ giữ nguyên: https://clam8286.github.io/camshop/ . Mã giao diện được phục vụ bằng GitHub Pages; sổ và ảnh chỉ nằm trên thiết bị, không tải lên GitHub, không có server dữ liệu hoặc đồng bộ cloud.
 
-## Những gì đã nâng cấp
+## Mới trong 1.3.0
+
+- Phiếu nhập dùng tiền tệ và tỷ giá chung; nhớ tỷ giá, tiền tệ và nhà cung cấp từ lần lưu gần nhất. Phiếu mới chưa có lịch sử dùng VND, 160 VND/JPY; đây là giá trị nhập tay, không phải tỷ giá thị trường tự cập nhật.
+- Mỗi dòng chọn Tổng tiền cả dòng hoặc Đơn giá một chiếc. Dòng mới mặc định tổng tiền; dòng cũ thiếu trường lựa chọn vẫn được hiểu là đơn giá. Ví dụ 22 chiếc có tổng tiền 3.151.000 VND: không nhân tổng tiền thêm 22 lần.
+- Lưu tổng tiền gốc riêng (lineTotal), tự chia đơn giá và quy đổi. Khi chia không hết, tổng tiền gốc vẫn được dùng để tính giá vốn. Có thể bật tiền/tỷ giá riêng từng dòng; phí VND mặc định dùng tỷ giá chung nhưng vẫn cho chọn riêng.
+- Ô tiền nhập hàng tự chia nhóm hàng nghìn (3.151.000), dùng dấu phẩy cho phần lẻ (160,5), có chữ đọc tiền và đơn vị. Số chiếc gõ trực tiếp hoặc dùng −/+. Hiện ngay tiền hàng từng dòng và tổng vốn sau phí; phí nhập là tổng phí cả đợt, chỉ cộng một lần.
+- Tổng quan thêm ô Tổng vốn nhập hàng ở đầu trang. Biểu đồ có ba cột mỗi tháng: doanh thu thuần, lợi nhuận, vốn nhập hàng (tiền hàng + phí nhập). Số âm vẽ dưới đường 0, có chọn tháng và bảng đủ 12 tháng. CSV năm thêm cột vốn nhập theo tháng. Vốn nhập không bị trừ hết vào lợi nhuận: chỉ giá vốn hàng đã bán mới được trừ.
+- Tiền JPY trên giao diện bỏ phần lẻ về phía 0, ví dụ 165557.35 → 165.557円 và -1234.99 → -1.234円. Dữ liệu gốc, tính toán và CSV không bị làm tròn theo phần hiển thị. Các ô nhập vẫn giữ phần lẻ để sửa chính xác.
+- Giao diện cam hồng, sidebar tím mận, icon quả cam mới (180/192/512px) và bản SVG để chỉnh về sau. Biểu tượng iPhone đã cài có thể được iOS giữ trong cache; không xóa dữ liệu PWA để thay icon.
+
+## Cách nhập một đợt hàng
+
+1. Kho hàng → Nhập hàng. Chọn ngày, nhà cung cấp, tiền hàng mặc định, tỷ giá VND cho 1 JPY. Lần sau các giá trị được nhớ từ phiếu đã lưu.
+2. Nhập tổng phí của cả đợt một lần, chọn tiền phí và cách chia theo số chiếc hoặc giá trị tiền hàng. Chỉ bật tỷ giá riêng nếu phí thực sự có tỷ giá khác.
+3. Chọn sản phẩm ở từng dòng, gõ số chiếc, chọn Tổng tiền cả dòng hoặc Đơn giá một chiếc, rồi gõ tiền. App tự trình bày hàng nghìn và hiện chữ đọc tiền để kiểm tra số 0.
+4. Thêm mặt hàng khác ngay trên phiếu. Bật Tiền tệ / tỷ giá riêng cho dòng cần khác thông tin chung. Kiểm tra tổng vốn tự tính, bấm Xem lại rồi Xác nhận lưu.
+5. Xem lại: Kho hàng → Phiếu nhập → bấm tên phiếu/nhà cung cấp. Có thể sửa phiếu chưa xuất bán. Khi sửa phiếu cũ, app giữ cách nhập và tỷ giá từng dòng đã lưu; không tự đổi đơn giá thành tổng tiền.
+
+## Các tính năng đã có từ 1.2
 
 - Mở trực tiếp, bỏ khóa truy cập. Máy có dữ liệu mã hóa 1.1.1 sẽ được yêu cầu mật khẩu cũ một lần để chuyển sổ. Máy mới không cần mật khẩu.
 - Sản phẩm có tên mẫu, màu, kích cỡ và SKU riêng. SKU tự gợi ý khi nhập sản phẩm mới; có thể sửa tay hoặc bấm Gợi ý SKU. SKU trùng bị từ chối. Tên/SKU cũ được giữ nguyên cho đến khi chủ động sửa.
@@ -45,7 +63,7 @@ iPhone: Safari → Chia sẻ → Thêm vào Màn hình chính. Mở từ biểu 
 - Ảnh không dùng nữa chỉ dọn khi không còn tham chiếu từ current và previous. ZIP nhập đổi ID ảnh để không ghi đè ảnh đang cần cho hoàn tác.
 - Chuyển mã hóa giải mã/validate trước, rồi kiểm tra revision và ghi nguyên tử; giữ bản ciphertext gốc. Không có mật khẩu rõ trong mã nguồn.
 - ZIP stored entries có CRC32, giới hạn kích thước/số lượng, kiểm tra trùng tên/đường dẫn/cấu trúc. Chỉ nhập ZIP do app xuất. Không có mã thực thi trong backup.
-- Service worker cache toàn bộ shell 1.2.0; chỉ đổi phiên bản sau khi tải đủ, cập nhật có người dùng bấm. Dữ liệu/ảnh không nằm trong cache shell.
+- Service worker cache toàn bộ shell 1.3.0; chỉ đổi phiên bản sau khi tải đủ, cập nhật có người dùng bấm. Dữ liệu/ảnh không nằm trong cache shell.
 
 ## Chạy và kiểm thử trên Mac
 
@@ -57,7 +75,7 @@ python3 -m http.server 8780 --directory . --bind 127.0.0.1
 Mở http://127.0.0.1:8780/dist/ . HTTPS hoặc localhost cần cho service worker và giải mã bản cũ; không mở bằng file://. Không cần Xcode, Team hoặc ký iPhone.
 
 ```sh
-node --test tests/domain.test.mjs tests/media.test.mjs
+node --test tests/domain.test.mjs tests/media.test.mjs tests/purchasing.test.mjs
 ```
 
 Mở /tests/storage-browser.html để kiểm tra IndexedDB. Mở /tests/media-browser.html để kiểm tra ảnh; kiểm tra chuyển mã hóa cần nhập mật khẩu cũ, chỉ ở RAM, dùng database test ngẫu nhiên. Kiểm tra vault riêng: node tests/vault.test.mjs nhận mật khẩu qua stdin, không đưa vào lệnh shell hoặc file.
@@ -71,3 +89,10 @@ Một ảnh/sản phẩm; không album, quét mã vạch, đồng bộ trực ti
 ## Triển khai
 
 GitHub Pages hiện dùng main /(root) của clam8286/camshop. Upload nội dung dist vào root (giữ .nojekyll và icons), README này thành README.md, cùng một commit để shell thống nhất. Không upload backup hoặc dữ liệu thử. Workflow trong gói chỉ là lựa chọn cho cấu trúc source/dist; không cần bật trên repo đang phục vụ từ nhánh.
+
+
+## Kiểm chứng bản 1.3.0
+
+Ngày 2026-11-22: 66 kiểm tra nghiệp vụ cũ, 4 nhóm kiểm tra media/ZIP, 9 nhóm kiểm tra nhập hàng/định dạng/tháng đều đạt. Trình duyệt: 14 kiểm tra lưu trữ, 9 kiểm tra ảnh và 4 kiểm tra biểu đồ âm đạt. Đã thử gõ từng chữ số, chia nhóm hàng nghìn, tăng/giảm số chiếc, tổng tiền 22 chiếc, phiếu hai dòng VND/JPY, phí dùng tỷ giá chung, lưu/tải lại, nhớ tỷ giá và mở sửa phiếu đã lưu. Không đưa dữ liệu thật vào bản phát hành.
+
+Viewport 390px: form rộng374px, lề8px, không tràn ngang; biểu đồ tự hiện tháng đã chọn và có thể vuốt ngang. Viewport 1280px: trang không tràn ngang, cả 12 tháng nằm trong khung biểu đồ. Chưa trực tiếp kiểm tra bàn phím/camera/Home Screen trên iPhone vật lý ở bản này.

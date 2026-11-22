@@ -1,5 +1,6 @@
-import { suggestSKU, saveProduct, savePurchase, saveOrder, saveRefund, saveCash, saveWage, available, orderTotal, orderCOGS, paid, netDue, productName, purchaseLots, validate, ACCOUNTS, uuid } from './domain.js';
+import { purchaseDefaults, lineBaseJPY, lineOriginalTotal, suggestSKU, saveProduct, savePurchase, saveOrder, saveRefund, saveCash, saveWage, available, orderTotal, orderCOGS, paid, netDue, productName, purchaseLots, validate, ACCOUNTS, uuid } from './domain.js';
 import {photoMarkup,hydratePhotos,preparePhoto} from './photos.js';
+import {readNumberInput,groupNumber,formatInputField,amountWords} from './input-numbers.js';
 import { add, sub, mul, div, cmp, dec, formatJPY } from './decimal.js';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
@@ -17,7 +18,8 @@ function entryDate(day, old) {
 }
 function valueOf(scope, name) { return scope.querySelector(`[name="${name}"]`)?.value ?? ''; }
 function moneyValue(scope, name, label, positive = false) {
-  const value = valueOf(scope,name).trim().replace(',', '.');
+  const field=scope.querySelector(`[name="${name}"]`);
+  const value = field?.hasAttribute('data-grouped')?readNumberInput(field.value):valueOf(scope,name).trim().replace(',', '.');
   if (!/^\d+(?:\.\d+)?$/.test(value)) throw new Error(`${label}: nhập số, ví dụ 170000 hoặc 10,5. Không dùng dấu phân cách hàng nghìn.`);
   const result = dec(value);
   if (cmp(result, '0') < 0 || (positive && cmp(result,'0') <= 0)) throw new Error(`${label} phải ${positive ? 'lớn hơn 0' : 'không âm'}.`);
@@ -33,6 +35,7 @@ const input = (name,label,value='',options={}) => `<label class="field ${options
 const select = (name,label,value,options,wide=false) => `<label class="field ${wide?'wide':''}"><span>${escapeHTML(label)}</span><select name="${escapeHTML(name)}" required>${options.map(option => {const [v,title] = Array.isArray(option)?option:[option,option];return `<option value="${escapeHTML(v)}" ${String(value??'')===String(v)?'selected':''}>${escapeHTML(title)}</option>`;}).join('')}</select></label>`;
 const section = (title,body,help='') => `<section class="form-section"><h3>${escapeHTML(title)}</h3>${help?`<p class="muted">${escapeHTML(help)}</p>`:''}<div class="form-grid">${body}</div></section>`;
 const moneyInput = (name,label,value='0',hint='') => input(name,label,value,{decimal:true,hint});
+const purchaseMoney=(name,label,value='',hint='')=>`<label class="field"><span>${escapeHTML(label)}</span><input name="${name}" data-grouped inputmode="decimal" value="${escapeHTML(value===''?'':groupNumber(value))}" autocomplete="off" required>${hint?`<small class="muted">${escapeHTML(hint)}</small>`:''}</label>`;
 const currencyOptions = ['JPY','VND'];
 const shippingOptions = [['Letter Pack Light','レターパックライト'],['Letter Pack Plus','レターパックプラス']];
 const fulfillmentOptions = ['Chờ gửi','Đã gửi','Hoàn tất'];
@@ -61,8 +64,49 @@ export function createEditors({getState, commit, notify}) {
     notify?.(error?.message || String(error),'error');
   }
   function clearError(){const box=dialog.querySelector('[data-editor-error]');if(box){box.hidden=true;box.textContent='';}}
-  function purchaseLine(state,line={}) {
-    return `<div class="line-card wide" data-line="purchase" data-id="${escapeHTML(line.id || uuid())}"><div class="form-grid">${select('productID','Sản phẩm',line.productID || '',productOptions(state),true)}${input('quantity','Số chiếc',line.quantity??1,{integer:true})}${moneyInput('price','Đơn giá / chiếc',line.price??'')}${select('currency','Tiền hàng',line.currency || 'VND',currencyOptions)}<div data-fx>${moneyInput('fx','VND cho 1 JPY',line.fx??'170','170 nghĩa là 1 JPY = 170 VND.')}</div></div><button type="button" class="btn danger" data-action="remove-line">Bỏ dòng</button></div>`;
+  function purchaseLine(state,line={},common=context.purchaseDefaults) {
+    const mode=line.priceMode||(line.price!==undefined?'unit':'total');
+    const currency=line.currency||common.currency,fx=line.currency==='VND'?line.fx:common.fx;
+    const custom=line.currency!==undefined&&(currency!==common.currency||(currency==='VND'&&cmp(fx,common.fx)!==0));
+    return `<div class="line-card wide purchase-line" data-line="purchase" data-id="${escapeHTML(line.id || uuid())}"><div class="form-grid">${select('productID','Sản phẩm',line.productID||'',productOptions(state),true)}<label class="field"><span>Số chiếc</span><span class="quantity-stepper"><button type="button" data-action="quantity-down" aria-label="Giảm số chiếc">−</button><input name="quantity" value="${line.quantity??1}" inputmode="numeric" required aria-label="Số chiếc"><span class="input-unit">chiếc</span><button type="button" data-action="quantity-up" aria-label="Tăng số chiếc">＋</button></span></label>${select('priceMode','Bạn nhập giá theo',mode,[['total','Tổng tiền cả dòng hàng'],['unit','Đơn giá một chiếc']])}${purchaseMoney('purchaseAmount',mode==='total'?'Tổng tiền dòng hàng':'Đơn giá một chiếc',mode==='total'?line.lineTotal??'':line.price??'','Dấu chấm chia hàng nghìn; dùng dấu phẩy cho phần lẻ.')}<div class="money-context wide"><span class="pill" data-currency-label></span><p class="amount-words" data-amount-words></p></div><label class="check-line wide"><input type="checkbox" name="customCurrency" ${custom?'checked':''}><span>Tiền tệ / tỷ giá riêng cho dòng này</span></label><div class="wide form-grid" data-line-custom>${select('currency','Tiền riêng',currency,currencyOptions)}<div data-fx>${purchaseMoney('fx','Tỷ giá riêng: VND cho 1 JPY',fx)}</div></div><div class="wide line-estimate" data-line-estimate aria-live="polite"></div></div><button type="button" class="btn danger small" data-action="remove-line">Bỏ dòng</button></div>`;
+  }
+  function commonPurchase(form){
+    return {currency:valueOf(form,'commonCurrency'),fx:valueOf(form,'commonCurrency')==='JPY'?'1':moneyValue(form,'commonFX','Tỷ giá chung',true)};
+  }
+  function readPurchaseLine(row,form){
+    const common=commonPurchase(form),custom=row.querySelector('[name="customCurrency"]').checked;
+    const currency=custom?valueOf(row,'currency'):common.currency;
+    const fx=currency==='JPY'?'1':custom?moneyValue(row,'fx','Tỷ giá riêng',true):common.fx;
+    const quantity=quantityValue(row),priceMode=valueOf(row,'priceMode'),amount=moneyValue(row,'purchaseAmount',priceMode==='total'?'Tổng tiền dòng hàng':'Đơn giá');
+    return {id:row.dataset.id,productID:valueOf(row,'productID'),quantity,priceMode,price:priceMode==='total'?div(amount,quantity):amount,...(priceMode==='total'?{lineTotal:amount}:{}),currency,fx};
+  }
+  function collectPurchase(form){
+    const common=commonPurchase(form),freightCurrency=valueOf(form,'freightCurrency');
+    const own=form.querySelector('[name="freightOwnFX"]').checked||common.currency!=='VND';
+    const freightFX=freightCurrency==='JPY'?'1':own?moneyValue(form,'freightFX','Tỷ giá phí',true):common.fx;
+    const freightOriginal=moneyValue(form,'freightOriginal','Phí nhập');
+    return {id:context.record?.id||context.extras.id,date:entryDate(valueOf(form,'date'),context.record?.date),note:valueOf(form,'note').trim(),lines:[...form.querySelectorAll('[data-line="purchase"]')].map(row=>readPurchaseLine(row,form)),freightOriginal,freightCurrency,freightFX,freightJPY:freightCurrency==='VND'?div(freightOriginal,freightFX):freightOriginal,allocation:valueOf(form,'allocation')};
+  }
+  function updatePurchase(){
+    if(context?.type!=='purchase')return;const form=dialog.querySelector('form');if(!form)return;
+    let common;try{common=commonPurchase(form);}catch{}
+    for(const row of form.querySelectorAll('[data-line="purchase"]')){
+      const custom=row.querySelector('[name="customCurrency"]').checked,currency=custom?valueOf(row,'currency'):valueOf(form,'commonCurrency');
+      row.querySelector('[data-line-custom]').hidden=!custom;row.querySelector('[data-fx]').hidden=currency!=='VND';
+      row.querySelector('[data-currency-label]').textContent=currency+(currency==='VND'?' · 1 JPY = '+(custom?valueOf(row,'fx'):valueOf(form,'commonFX'))+' VND':'');
+      row.querySelector('[name="purchaseAmount"]').previousElementSibling.textContent=valueOf(row,'priceMode')==='total'?'Tổng tiền dòng hàng ('+currency+')':'Đơn giá một chiếc ('+currency+')';
+      try{row.querySelector('[data-amount-words]').textContent=amountWords(readNumberInput(valueOf(row,'purchaseAmount')),currency);}catch{row.querySelector('[data-amount-words]').textContent='';}
+      const minus=row.querySelector('[data-action="quantity-down"]'),plus=row.querySelector('[data-action="quantity-up"]');minus.disabled=Number(valueOf(row,'quantity'))<=1;plus.disabled=Number(valueOf(row,'quantity'))>=1000000;
+      try{const line=readPurchaseLine(row,form);row.querySelector('[data-line-estimate]').innerHTML=`<strong>${line.quantity} chiếc · tiền hàng ${escapeHTML(groupNumber(lineOriginalTotal(line)))} ${currency}</strong><span>Quy đổi ${escapeHTML(formatJPY(lineBaseJPY(line)))} · ${escapeHTML(formatJPY(div(lineBaseJPY(line),line.quantity)))}/chiếc, chưa gồm phí nhập</span>`;}
+      catch{row.querySelector('[data-line-estimate]').textContent='Nhập số chiếc và tiền hàng để xem quy đổi.';}
+    }
+    const vnd=valueOf(form,'commonCurrency')==='VND';form.querySelector('[data-common-fx]').hidden=!vnd;
+    const feeVND=valueOf(form,'freightCurrency')==='VND',own=form.querySelector('[name="freightOwnFX"]').checked||!vnd;
+    form.querySelector('[data-freight-choice]').hidden=!feeVND||!vnd;form.querySelector('[data-freight-fx]').hidden=!feeVND||!own;
+    form.querySelector('[data-freight-inherit]').textContent=feeVND&&!own?'Dùng tỷ giá chung: 1 JPY = '+valueOf(form,'commonFX')+' VND.':'';
+    const box=form.querySelector('[data-purchase-total]');
+    try{const item=collectPurchase(form),lots=purchaseLots(getState(),item),goods=item.lines.reduce((n,l)=>add(n,lineBaseJPY(l)),'0'),total=lots.reduce((n,l)=>add(n,l.totalCost),'0');box.innerHTML=`<div><span>Tiền hàng</span><strong>${escapeHTML(formatJPY(goods))}</strong></div><div><span>Phí nhập chung</span><strong>${escapeHTML(formatJPY(item.freightJPY))}</strong></div><div><span>Tổng vốn · ${item.lines.reduce((n,l)=>n+l.quantity,0)} chiếc</span><strong>${escapeHTML(formatJPY(total))}</strong></div><p>Đã cộng phí nhập một lần. Tiền yên hiển thị bỏ phần lẻ; phép tính giữ số gốc.</p>`;}
+    catch{box.innerHTML='<p>Chọn sản phẩm và điền đủ các dòng để xem tổng vốn sau phí.</p>';}
   }
   function lotCards(state,line,original){
     return `<details class="lot-picker wide"><summary>Chọn hàng bằng ảnh</summary><label class="field"><span>Tìm sản phẩm / SKU</span><input type="search" data-lot-search placeholder="Tên, màu, size hoặc SKU…"></label><div class="lot-grid">${state.lots.map(lot=>{
@@ -100,9 +144,15 @@ export function createEditors({getState, commit, notify}) {
     const date=input('date',type==='wage'?'Ngày nhận lương':'Ngày ghi nhận',r.date?tokyoDay(r.date):today(),{type:'date'});
     if(type==='product')return section('Thông tin sản phẩm',input('modelName','Tên mẫu',r.modelName||r.name||'',{wide:true,hint:'Ví dụ Áo thun. Mỗi màu và size có một SKU riêng.'})+input('color','Màu sắc',r.color||'',{required:false,placeholder:'Trắng'})+input('size','Kích cỡ',r.size||'',{required:false,placeholder:'M / L / Free size'})+input('sku','SKU duy nhất',record?.sku||'',{hint:'Có thể sửa SKU gợi ý trước khi lưu.'})+'<button type="button" class="btn secondary" data-action="suggest-sku">Gợi ý SKU</button>')+
       section('Ảnh sản phẩm','<div class="wide photo-editor"><div data-photo-preview></div><div class="photo-controls"><button type="button" class="btn secondary" data-action="photo-library">Chọn ảnh từ máy</button><button type="button" class="btn secondary" data-action="photo-camera">Chụp ảnh</button><button type="button" class="btn secondary" data-action="photo-remove">Bỏ ảnh</button><small class="muted" data-photo-status>Một ảnh chính. Ảnh được thu nhỏ và lưu trên thiết bị.</small></div><input type="file" data-photo-file accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden><input type="file" data-photo-camera accept="image/*" capture="environment" hidden></div>','Ảnh dùng chung khi tạo biến thể. Đổi ảnh của một sản phẩm không đổi ảnh của sản phẩm khác.');
-    if(type==='purchase')return section('Thông tin phiếu',date+input('note','Nhà cung cấp / ghi chú',r.note||'',{required:false,wide:true}))+
-      section('Các mặt hàng',`<div class="wide" data-lines>${(r.lines?.length?r.lines:[{}]).map(line=>purchaseLine(state,line)).join('')}</div><button type="button" class="btn secondary" data-action="add-purchase-line">＋ Thêm mặt hàng</button>`,'Điền trực tiếp từng dòng. Tất cả dòng đang hiển thị đều được lưu; không cần bấm thêm vào phiếu.')+
-      section('Phí nhập chung',moneyInput('freightOriginal','Phí vận chuyển / thuế nhập',r.freightOriginal??r.freightJPY??'0')+select('freightCurrency','Tiền phí',r.freightCurrency||'JPY',currencyOptions)+`<div data-freight-fx>${moneyInput('freightFX','FX phí: VND cho 1 JPY',r.freightFX??'170')}</div>`+select('allocation','Chia phí theo',r.allocation||'Giá trị',[['Giá trị','Giá trị tiền hàng'],['Số lượng','Số chiếc']]),'Phí nhập được cộng vào giá vốn từng lô, chưa trừ hết vào lợi nhuận khi hàng chưa bán.');
+    if(type==='purchase'){
+      const defaults=context.purchaseDefaults,first=r.lines?.[0],currency=first?.currency||defaults.currency,fx=first?.currency==='VND'?first.fx:defaults.fx;
+      const freightCurrency=r.freightCurrency||(record?'JPY':currency),freightFX=r.freightFX||fx;
+      const own=freightCurrency==='VND'&&currency==='VND'&&cmp(freightFX,fx)!==0;
+      return section('Thông tin đợt nhập',date+input('note','Nhà cung cấp / ghi chú',record?r.note||'':defaults.note||'',{required:false})+select('commonCurrency','Tiền hàng mặc định',currency,currencyOptions)+`<div data-common-fx>${purchaseMoney('commonFX','Tỷ giá chung: VND cho 1 JPY',fx,'Nhớ lần nhập trước. 160 nghĩa là 1 JPY = 160 VND.')}</div>`,'Chọn tiền tệ và tỷ giá một lần cho cả phiếu. App tự tính tiền yên.')+
+        section('Phí nhập chung',purchaseMoney('freightOriginal','Phí vận chuyển / thuế cả đợt',r.freightOriginal??r.freightJPY??'0')+select('freightCurrency','Tiền phí',freightCurrency,currencyOptions)+`<label class="check-line wide" data-freight-choice><input type="checkbox" name="freightOwnFX" ${own?'checked':''}><span>Dùng tỷ giá riêng cho phí nhập</span></label><div data-freight-fx>${purchaseMoney('freightFX','Tỷ giá phí: VND cho 1 JPY',freightFX)}</div><p class="muted wide" data-freight-inherit></p>`+select('allocation','Chia phí theo',r.allocation||'Số lượng',[['Số lượng','Số chiếc'],['Giá trị','Giá trị tiền hàng']]),'Nhập tổng phí của cả đợt một lần; app chia cho các dòng bên dưới.')+
+        section('Các mặt hàng',`<div class="wide" data-lines>${(r.lines?.length?r.lines:[{}]).map(line=>purchaseLine(state,line)).join('')}</div><button type="button" class="btn secondary wide" data-action="add-purchase-line">＋ Thêm mặt hàng vào đợt này</button>`,'Phiếu mới mặc định Tổng tiền cả dòng hàng. Phiếu cũ giữ cách nhập đã lưu; kiểm tra lựa chọn trước khi sửa.')+
+        `<section class="purchase-total" data-purchase-total aria-live="polite"></section>`;
+    }
     if(type==='order')return section('Thông tin đơn',date+input('customer','Tên khách / mã đơn riêng',r.customer||'',{wide:true})+select('method','Thanh toán dự kiến',r.method||ACCOUNTS[0],ACCOUNTS))+
       section('Mặt hàng bán',`<div class="wide" data-lines>${(r.lines?.length?r.lines:[{}]).map(line=>orderLine(state,line,record)).join('')}</div><button type="button" class="btn secondary" data-action="add-order-line">＋ Thêm mặt hàng</button>`,'Chọn lô nhập cụ thể; giá vốn theo lô. Mỗi lô chỉ xuất hiện một lần trong đơn.')+
       section('Vận chuyển',select('shippingMethod','Dịch vụ',r.shippingMethod||'Letter Pack Light',shippingOptions)+moneyInput('shippingCost','Phí bạn trả bưu điện JPY',r.shippingCost??state.settings.light)+`<button type="button" class="btn secondary" data-action="shipping-default">Dùng giá gửi mặc định</button>`+moneyInput('shippingCharged','Phí thu khách JPY',r.shippingCharged??'0')+input('tracking','Mã theo dõi',r.tracking||'',{required:false})+select('fulfillment','Trạng thái gửi hàng',r.fulfillment||'Chờ gửi',fulfillmentOptions),'Lưu đơn ghi doanh thu và xuất kho. Ghi tiền thực nhận riêng sau khi lưu đơn.');
@@ -124,10 +174,7 @@ export function createEditors({getState, commit, notify}) {
   }
   function toggleFields(){
     const form=dialog.querySelector('form');if(!form)return;
-    form.querySelectorAll('[data-line="purchase"]').forEach(row=>{
-      const vnd=valueOf(row,'currency')==='VND'; const holder=row.querySelector('[data-fx]'); if(holder)holder.hidden=!vnd; const field=holder?.querySelector('input');if(field)field.required=vnd;
-    });
-    const freight=form.querySelector('[data-freight-fx]');if(freight){const show=valueOf(form,'freightCurrency')==='VND';freight.hidden=!show;freight.querySelector('input').required=show;}
+    updatePurchase();
     const cashOrder=form.querySelector('[data-cash-order]');const destination=form.querySelector('[data-cash-destination]');
     const transfer=valueOf(form,'kind')==='Chuyển nội bộ';
     if(cashOrder){cashOrder.hidden=transfer;cashOrder.querySelector('select').required=!transfer;}
@@ -144,13 +191,10 @@ export function createEditors({getState, commit, notify}) {
       return {next:saveProduct(state,item),assets:context.asset?[context.asset]:[],rows:[['Tên',item.name],['SKU',item.sku],['Ảnh',context.imageId?'Có ảnh':'Chưa có ảnh']],message:record?'Đã sửa sản phẩm.':'Đã thêm sản phẩm.'};
     }
     if(type==='purchase'){
-      const lines=[...form.querySelectorAll('[data-line="purchase"]')].map(row=>{
-        const currency=valueOf(row,'currency');return {id:row.dataset.id,productID:valueOf(row,'productID'),quantity:quantityValue(row),price:moneyValue(row,'price','Đơn giá'),currency,fx:currency==='JPY'?'1':moneyValue(row,'fx','Tỷ giá',true)};
-      });
-      const freightCurrency=valueOf(form,'freightCurrency');const freightOriginal=moneyValue(form,'freightOriginal','Phí nhập');const freightFX=freightCurrency==='JPY'?'1':moneyValue(form,'freightFX','Tỷ giá phí',true);
-      const item={id,date:entryDate(valueOf(form,'date'),record?.date),note:valueOf(form,'note').trim(),lines,freightOriginal,freightCurrency,freightFX,freightJPY:freightCurrency==='VND'?div(freightOriginal,freightFX):freightOriginal,allocation:valueOf(form,'allocation')};
-      const next=savePurchase(state,item);const lots=next.lots.filter(l=>l.purchaseID===id);
-      return {next,rows:[['Số mặt hàng',String(lines.length)],['Phí nhập',formatJPY(item.freightJPY)],['Tổng vốn',formatJPY(lots.reduce((a,l)=>add(a,l.totalCost),'0'))],...lots.map(l=>[`${productName(next,l.productID)} • ${l.quantity} chiếc`,`${formatJPY(div(l.totalCost,String(l.quantity)))}/chiếc`])],message:record?'Đã sửa phiếu nhập.':'Đã nhập hàng vào kho.'};
+      const item=collectPurchase(form),next=savePurchase(state,item),lots=next.lots.filter(l=>l.purchaseID===id),common=commonPurchase(form);
+      next.settings.importDefaults={currency:common.currency,fx:common.currency==='VND'?common.fx:context.purchaseDefaults.fx,note:item.note};
+      validate(next);
+      return {next,rows:[['Số mặt hàng',String(item.lines.length)],['Tổng số chiếc',String(item.lines.reduce((n,l)=>n+l.quantity,0))],...item.lines.map(l=>[productName(next,l.productID),`${l.quantity} chiếc · ${l.priceMode==='total'?'tổng tiền':'đơn giá/chiếc'} ${groupNumber(l.priceMode==='total'?l.lineTotal:l.price)} ${l.currency}`]),['Tiền hàng quy đổi',formatJPY(item.lines.reduce((n,l)=>add(n,lineBaseJPY(l)),'0'))],['Phí nhập cả đợt',formatJPY(item.freightJPY)],['Tổng vốn',formatJPY(lots.reduce((a,l)=>add(a,l.totalCost),'0'))],...lots.map(l=>[`${productName(next,l.productID)} · ${l.quantity} chiếc`,`${formatJPY(div(l.totalCost,String(l.quantity)))}/chiếc sau phí`])],message:record?'Đã sửa phiếu nhập.':'Đã nhập hàng vào kho.'};
     }
     if(type==='order'){
       const lines=[...form.querySelectorAll('[data-line="order"]')].map(row=>{
@@ -193,7 +237,7 @@ export function createEditors({getState, commit, notify}) {
     event.preventDefault();if(!context||submitting)return;if(photoBusy){showError(Error('Đang xử lý ảnh, vui lòng chờ.'));return;}
     try{const form=dialog.querySelector('form');const result=build(context.type,context.record,context.extras,form,getState());showReview(result);}catch(error){showError(error);}
   });
-  dialog.addEventListener('input',event=>{if(context?.type==='product'){if(event.target.name==='sku')context.skuAuto=false;else if(['modelName','color','size'].includes(event.target.name)&&context.skuAuto){const form=dialog.querySelector('form');form.querySelector('[name="sku"]').value=suggestSKU(getState(),valueOf(form,'modelName'),valueOf(form,'color'),valueOf(form,'size'));}}if(event.target.matches('[data-lot-search]')){const q=event.target.value.toLocaleLowerCase('vi');event.target.closest('.lot-picker').querySelectorAll('[data-search]').forEach(el=>el.hidden=!el.dataset.search.includes(q));}});
+  dialog.addEventListener('input',event=>{if(event.target.matches('[data-grouped]'))formatInputField(event.target,event);if(context?.type==='purchase')updatePurchase();if(context?.type==='product'){if(event.target.name==='sku')context.skuAuto=false;else if(['modelName','color','size'].includes(event.target.name)&&context.skuAuto){const form=dialog.querySelector('form');form.querySelector('[name="sku"]').value=suggestSKU(getState(),valueOf(form,'modelName'),valueOf(form,'color'),valueOf(form,'size'));}}if(event.target.matches('[data-lot-search]')){const q=event.target.value.toLocaleLowerCase('vi');event.target.closest('.lot-picker').querySelectorAll('[data-search]').forEach(el=>el.hidden=!el.dataset.search.includes(q));}});
   dialog.addEventListener('change',async event=>{
     if(!context)return;toggleFields();
     if(event.target.matches('[data-photo-file],[data-photo-camera]')){
@@ -217,9 +261,10 @@ export function createEditors({getState, commit, notify}) {
     if(action==='suggest-sku'){context.skuAuto=true;form.querySelector('[name="sku"]').value=suggestSKU(getState(),valueOf(form,'modelName'),valueOf(form,'color'),valueOf(form,'size'),context.record?.id);return;}
     if(action==='choose-lot'){const row=button.closest('[data-line]'),field=row.querySelector('[name="lotID"]');field.value=button.dataset.lot;row.querySelectorAll('[data-lot]').forEach(b=>b.classList.toggle('selected',b===button));button.closest('details').open=false;row.querySelector('[name="quantity"]').focus();return;}
 
-    if(action==='remove-line'){button.closest('[data-line]').remove();return;}
+    if(action==='remove-line'){button.closest('[data-line]').remove();updatePurchase();return;}
+    if(action==='quantity-down'||action==='quantity-up'){const row=button.closest('[data-line]'),field=row.querySelector('[name="quantity"]'),current=Number(field.value);field.value=String(Math.max(1,Math.min(1000000,(Number.isSafeInteger(current)?current:1)+(action==='quantity-up'?1:-1))));updatePurchase();return;}
     if(action==='add-purchase-line'||action==='add-order-line'){
-      form.querySelector('[data-lines]').insertAdjacentHTML('beforeend',action==='add-purchase-line'?purchaseLine(getState()):orderLine(getState(),{},context.record));toggleFields();hydratePhotos(dialog);form.querySelector('[data-lines] [data-line]:last-child select')?.focus();return;
+      form.querySelector('[data-lines]').insertAdjacentHTML('beforeend',action==='add-purchase-line'?purchaseLine(getState(),{},(()=>{try{const c=commonPurchase(form);return {currency:c.currency,fx:c.currency==='VND'?c.fx:context.purchaseDefaults.fx};}catch{return context.purchaseDefaults;}})()):orderLine(getState(),{},context.record));toggleFields();hydratePhotos(dialog);form.querySelector('[data-lines] [data-line]:last-child select')?.focus();return;
     }
     if(action==='back'){dialog.querySelector('[data-review]')?.remove();form.hidden=false;return;}
     if(action==='shipping-default'){form.querySelector('[name="shippingCost"]').value=valueOf(form,'shippingMethod')==='Letter Pack Plus'?getState().settings.plus:getState().settings.light;return;}
@@ -235,8 +280,8 @@ export function createEditors({getState, commit, notify}) {
     if(submitting||photoBusy)return;
     try{
       if(dialog.open&&!window.confirm('Đóng biểu mẫu hiện tại để mở biểu mẫu khác?'))return;
-      disposePhoto();context={type,record:record?structuredClone(record):null,extras:{...extras,id:record?.id||uuid()},imageId:record?.imageId||extras.copy?.imageId||null,asset:null,photoChanged:false,skuAuto:!record};
-      dialog.innerHTML=`<div class="dialog-head"><div><p class="muted">${record?'Chỉnh sửa':'Thêm mới'}</p><h2>${escapeHTML(titles[type]||'Nhập liệu')}</h2></div><button type="button" class="btn secondary" data-action="close" aria-label="Đóng biểu mẫu">Đóng</button></div><div class="error" data-editor-error tabindex="-1" role="alert" hidden></div><div data-body><form novalidate><div>${formMarkup(type,record,extras,getState())}</div><details class="form-section"><summary>Hướng dẫn nhập nhanh</summary><p class="muted">Số tiền không dùng dấu chấm phân cách hàng nghìn: nhập 170000. Có thể nhập 10,5 cho số giờ. Ngày được tính theo giờ Nhật. Bấm Xem lại để kiểm tra, sau đó Xác nhận lưu. Không mất dòng hàng đang nhập khi thêm mặt hàng khác.</p></details><div class="dialog-actions"><button type="button" class="btn secondary" data-action="close">Hủy</button><button type="submit" class="btn primary">Xem lại trước khi lưu</button></div></form></div>`;
+      disposePhoto();context={type,record:record?structuredClone(record):null,extras:{...extras,id:record?.id||uuid()},imageId:record?.imageId||extras.copy?.imageId||null,asset:null,photoChanged:false,skuAuto:!record,purchaseDefaults:type==='purchase'?(()=>{const d=purchaseDefaults(getState()),first=record?.lines?.[0];return {...d,...(first?{currency:first.currency,fx:first.currency==='VND'?first.fx:d.fx}:{})};})():null};
+      dialog.innerHTML=`<div class="dialog-head"><div><p class="muted">${record?'Chỉnh sửa':'Thêm mới'}</p><h2>${escapeHTML(titles[type]||'Nhập liệu')}</h2></div><button type="button" class="btn secondary" data-action="close" aria-label="Đóng biểu mẫu">Đóng</button></div><div class="error" data-editor-error tabindex="-1" role="alert" hidden></div><div data-body><form novalidate><div>${formMarkup(type,record,extras,getState())}</div><details class="form-section"><summary>Hướng dẫn nhập nhanh</summary><p class="muted">Phiếu nhập tự chia nhóm hàng nghìn: gõ 3151000 sẽ hiện 3.151.000. Dùng dấu phẩy cho phần lẻ. Ở biểu mẫu khác, nhập số liền không phân cách; ví dụ 170000 hoặc 10,5 cho số giờ. Ngày được tính theo giờ Nhật. Bấm Xem lại để kiểm tra, sau đó Xác nhận lưu. Không mất dòng hàng đang nhập khi thêm mặt hàng khác.</p></details><div class="dialog-actions"><button type="button" class="btn secondary" data-action="close">Hủy</button><button type="submit" class="btn primary">Xem lại trước khi lưu</button></div></form></div>`;
       toggleFields();if(type==='product'){updatePhoto();if(!record&&extras.copy)dialog.querySelector('[name="sku"]').value=suggestSKU(getState(),extras.copy?.modelName||extras.copy?.name||'SP',extras.copy?.color,extras.copy?.size);}
       hydratePhotos(dialog);const form=dialog.querySelector('form');initialMarkup=[...form.querySelectorAll('input,select')].map(el=>el.type==='checkbox'?el.checked:el.value).join('\u0000');
       if(!dialog.open)dialog.showModal();dialog.scrollTop=0;dialog.querySelector('input,select')?.focus();

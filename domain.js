@@ -2,7 +2,7 @@ import {dec,add,sub,mul,div,cmp,sum,abs,rawDecimal} from './decimal.js';
 export {dec,add,sub,mul,div,cmp,sum,formatJPY} from './decimal.js';
 export const ACCOUNTS=['ゆうちょ','PayPay','VietinBank','MB Bank'];
 const collections=['products','purchases','lots','orders','refunds','cash','wages'];
-const moneyKeys=new Set(['price','fx','totalCost','freightJPY','freightOriginal','freightFX','unitPrice','unitCost','shippingCost','shippingCharged','amount','hours','rate','allowance','light','plus','wageRate','sideTarget','wageTarget','insuranceTarget']);
+const moneyKeys=new Set(['price','lineTotal','fx','totalCost','freightJPY','freightOriginal','freightFX','unitPrice','unitCost','shippingCost','shippingCharged','amount','hours','rate','allowance','light','plus','wageRate','sideTarget','wageTarget','insuranceTarget']);
 const labels={products:'Sản phẩm',purchases:'Phiếu nhập',orders:'Đơn bán',refunds:'Phiếu hoàn',cash:'Dòng tiền',wages:'Lương'};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const must=(ok,message)=>{if(!ok)throw Error(message);};
@@ -17,7 +17,19 @@ export function suggestSKU(state,model,color='',size='',excludeID){
   const used=new Set(state.products.filter(p=>p.id!==excludeID).map(p=>p.sku.toUpperCase()));while(used.has(sku))sku=base+'-'+i++;return sku;
 }
 export const productName=(s,id)=>s.products.find(p=>p.id===id)?.name||'Sản phẩm';
-export const lineBaseJPY=l=>l.currency==='VND'?div(mul(l.price,l.quantity),l.fx):mul(l.price,l.quantity);
+export const lineOriginalTotal=l=>l.priceMode==='total'?dec(l.lineTotal):mul(l.price,l.quantity);
+export const lineBaseJPY=l=>l.currency==='VND'?div(lineOriginalTotal(l),l.fx):lineOriginalTotal(l);
+export function purchaseDefaults(s){
+  const latest=s.purchases.at(-1),line=latest?.lines?.[0],saved=s.settings.importDefaults;
+  return saved||{currency:line?.currency||'VND',fx:line?.currency==='VND'?line.fx:'160',note:latest?.note||''};
+}
+export function monthly(s,year){
+  const data=Array.from({length:12},()=>({revenue:'0',profit:'0',imports:'0'}));
+  const bucket=date=>Number(tokyoYear(date))===Number(year)?data[Number(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tokyo',month:'numeric'}).format(new Date(date)))-1]:null;
+  for(const o of s.orders){const m=bucket(o.date);if(m){m.revenue=add(m.revenue,orderTotal(o));m.profit=add(m.profit,sub(sub(orderTotal(o),orderCOGS(o)),o.shippingCost));}}
+  for(const r of s.refunds){const m=bucket(r.date);if(!m)continue;m.revenue=sub(m.revenue,r.amount);m.profit=sub(m.profit,r.amount);if(r.restock){const l=s.orders.find(o=>o.id===r.orderID)?.lines.find(l=>l.id===r.lineID);if(l)m.profit=add(m.profit,mul(l.unitCost,r.quantity));}}
+  for(const l of s.lots){const m=bucket(l.date);if(m)m.imports=add(m.imports,l.totalCost);}return data;
+}
 export const wageTotal=w=>add(mul(w.hours,w.rate),w.allowance);
 export const cashJPY=c=>c.currency==='VND'?div(c.amount,c.fx):dec(c.amount);
 export const orderTotal=o=>sum([o.shippingCharged,...o.lines.map(l=>mul(l.unitPrice,l.quantity))]);
@@ -48,6 +60,7 @@ function integer(n){return Number.isSafeInteger(n)&&n>0&&n<=1000000;}
 function unique(items,label){const ids=items.map(x=>x.id);must(ids.every(x=>typeof x==='string'&&x.length>0)&&new Set(ids).size===ids.length,label+' có mã trùng hoặc thiếu.');}
 function positive(x,zero=false){return cmp(x,'0')>=(zero?0:1);}
 function validatePurchase(s,p){dateMS(p.date);must(Array.isArray(p.lines)&&p.lines.length>0&&['Số lượng','Giá trị'].includes(p.allocation)&&positive(p.freightJPY,true),'Phiếu nhập cần mặt hàng và phí hợp lệ.');unique(p.lines,'Dòng nhập');for(const l of p.lines)must(s.products.some(p=>p.id===l.productID)&&integer(l.quantity)&&positive(l.price,true)&&positive(l.fx)&&['VND','JPY'].includes(l.currency),'Kiểm tra sản phẩm, số lượng, giá và tỷ giá nhập.');
+  for(const l of p.lines){must(l.priceMode===undefined||['unit','total'].includes(l.priceMode),'Cách nhập giá không hợp lệ.');if(l.priceMode==='total')must(positive(l.lineTotal,true)&&same(l.price,div(l.lineTotal,l.quantity)),'Tổng tiền và đơn giá dòng nhập không khớp.');}
   const values=[p.freightOriginal,p.freightCurrency,p.freightFX];if(values.some(v=>v!==undefined&&v!==null)){must(values.every(v=>v!==undefined&&v!==null),'Thiếu đơn vị/tỷ giá của phí nhập.');must(positive(p.freightOriginal,true)&&positive(p.freightFX)&&['JPY','VND'].includes(p.freightCurrency),'Phí nhập không hợp lệ.');must(same(p.freightJPY,p.freightCurrency==='VND'?div(p.freightOriginal,p.freightFX):p.freightOriginal),'Phí nhập quy đổi không khớp.');}
   must(p.allocation!=='Giá trị'||positive(sum(p.lines.map(lineBaseJPY)))||cmp(p.freightJPY,'0')===0,'Giá trị hàng phải lớn hơn 0 để phân bổ phí.');
 }
@@ -59,6 +72,7 @@ export function validate(input){const s=input;must(s&&s.schemaVersion===1,'Chỉ
   unique(s.orders.flatMap(o=>o.lines||[]),'Dòng bán');const skus=s.products.map(p=>(p.sku||'').trim().toLowerCase());must(new Set(skus).size===skus.length&&s.products.every(p=>typeof p.name==='string'&&p.name.trim()&&typeof p.sku==='string'&&p.sku.trim()),'Tên sản phẩm/SKU trống hoặc trùng.');
   for(const p of s.products){for(const k of ['modelName','color','size'])must(p[k]===undefined||(typeof p[k]==='string'&&p[k].length<=200),'Tên mẫu/màu/kích cỡ không hợp lệ.');must(p.imageId===undefined||(typeof p.imageId==='string'&&/^[a-z0-9-]{1,80}$/.test(p.imageId)),'Mã ảnh không hợp lệ.');}
   const settings=s.settings;must(settings&&settings.recognized&&typeof settings.recognized==='object','Thiếu cài đặt.');for(const k of ['light','plus'])must(positive(settings[k],true),'Giá gửi không hợp lệ.');for(const k of ['wageRate','sideTarget','wageTarget','insuranceTarget'])must(positive(settings[k]),'Mục tiêu/mức lương phải lớn hơn 0.');for(const v of Object.values(settings.recognized))must(positive(v,true),'Thu nhập Meitec không hợp lệ.');
+  if(settings.importDefaults){const d=settings.importDefaults;must(['VND','JPY'].includes(d.currency)&&positive(d.fx)&&typeof d.note==='string','Mặc định nhập hàng không hợp lệ.');}
   must(s.lots.length===s.purchases.reduce((n,p)=>n+(p.lines?.length||0),0),'Số lô nhập không khớp.');for(const p of s.purchases){const expected=purchaseLots(s,p),actual=s.lots.filter(l=>l.purchaseID===p.id);must(actual.length===expected.length,'Thiếu lô của phiếu nhập.');for(let i=0;i<expected.length;i++){const a=actual[i],e=expected[i];must(a.productID===e.productID&&dateMS(a.date)===dateMS(e.date)&&a.quantity===e.quantity&&positive(a.totalCost,true)&&same(a.totalCost,e.totalCost),'Giá vốn lô không khớp phiếu nhập.');}}
   for(const o of s.orders){dateMS(o.date);must(o.lines?.length>0&&[null,undefined,'Chờ gửi','Đã gửi','Hoàn tất'].includes(o.fulfillment)&&positive(o.shippingCost,true)&&positive(o.shippingCharged,true)&&ACCOUNTS.includes(o.method),'Đơn bán không hợp lệ.');must(new Set(o.lines.map(l=>l.lotID)).size===o.lines.length,'Mỗi lô chỉ xuất hiện một lần trong đơn.');for(const l of o.lines){const lot=s.lots.find(x=>x.id===l.lotID);must(lot&&dateMS(lot.date)<=dateMS(o.date)&&integer(l.quantity)&&positive(l.unitPrice,true)&&positive(l.unitCost,true)&&same(l.unitCost,div(lot.totalCost,lot.quantity)),'Dòng bán hoặc giá vốn không hợp lệ.');}must(le(sum(s.refunds.filter(r=>r.orderID===o.id).map(r=>r.amount)),orderTotal(o)),'Hoàn vượt giá trị đơn.');}
   for(const r of s.refunds){dateMS(r.date);const o=s.orders.find(o=>o.id===r.orderID),line=o?.lines.find(l=>l.id===r.lineID);must(o&&line&&dateMS(r.date)>=dateMS(o.date)&&integer(r.quantity)&&typeof r.restock==='boolean'&&positive(r.amount,true)&&refunded(s,r.lineID)<=line.quantity,'Phiếu hoàn sai ngày/số lượng/giá trị.');}
