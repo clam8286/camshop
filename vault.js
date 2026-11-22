@@ -24,10 +24,3 @@ export async function unseal(value){
  try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(value.iv)},key,bytes(value.ciphertext))));}
  catch{throw Error('Không giải mã được dữ liệu. Giữ nguyên kho và bản sao lưu, không xóa dữ liệu trình duyệt.');}
 }
-export function waitForUnlock(){return new Promise(resolve=>{
- const form=document.querySelector('#unlock-form'),input=form.querySelector('input'),error=document.querySelector('#unlock-error'),button=form.querySelector('button');
- form.addEventListener('submit',async event=>{event.preventDefault();button.disabled=true;error.textContent='';
- try{await unlock(input.value);input.value='';document.body.classList.remove('locked');document.querySelector('#unlock-screen').hidden=true;resolve();}
- catch(e){error.textContent=e.message;input.value='';input.focus();await new Promise(r=>setTimeout(r,1000));}finally{button.disabled=false;}
- });
-});}

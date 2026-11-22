@@ -1,4 +1,5 @@
-import { saveProduct, savePurchase, saveOrder, saveRefund, saveCash, saveWage, available, orderTotal, orderCOGS, paid, netDue, productName, purchaseLots, validate, ACCOUNTS, uuid } from './domain.js';
+import { suggestSKU, saveProduct, savePurchase, saveOrder, saveRefund, saveCash, saveWage, available, orderTotal, orderCOGS, paid, netDue, productName, purchaseLots, validate, ACCOUNTS, uuid } from './domain.js';
+import {photoMarkup,hydratePhotos,preparePhoto} from './photos.js';
 import { add, sub, mul, div, cmp, dec, formatJPY } from './decimal.js';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
@@ -49,6 +50,9 @@ export function createEditors({getState, commit, notify}) {
   let context=null;
   let submitting=false;
   let initialMarkup='';
+  let photoBusy=false,photoURL;
+  function disposePhoto(){if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;}
+  function updatePhoto(){const box=dialog.querySelector('[data-photo-preview]');if(!box||!context)return;if(context.asset){disposePhoto();photoURL=URL.createObjectURL(context.asset.blob);box.innerHTML='<img class=product-preview alt="Ảnh đang chọn">';box.querySelector('img').src=photoURL;}else{disposePhoto();box.innerHTML=photoMarkup({imageId:context.imageId},true);hydratePhotos(box);}}
   const titles={product:'Sản phẩm',purchase:'Phiếu nhập hàng',order:'Đơn bán',refund:'Phiếu hoàn hàng',cash:'Giao dịch tiền',wage:'Lương siêu thị',settings:'Cài đặt'};
 
   function showError(error) {
@@ -60,13 +64,20 @@ export function createEditors({getState, commit, notify}) {
   function purchaseLine(state,line={}) {
     return `<div class="line-card wide" data-line="purchase" data-id="${escapeHTML(line.id || uuid())}"><div class="form-grid">${select('productID','Sản phẩm',line.productID || '',productOptions(state),true)}${input('quantity','Số chiếc',line.quantity??1,{integer:true})}${moneyInput('price','Đơn giá / chiếc',line.price??'')}${select('currency','Tiền hàng',line.currency || 'VND',currencyOptions)}<div data-fx>${moneyInput('fx','VND cho 1 JPY',line.fx??'170','170 nghĩa là 1 JPY = 170 VND.')}</div></div><button type="button" class="btn danger" data-action="remove-line">Bỏ dòng</button></div>`;
   }
+  function lotCards(state,line,original){
+    return `<details class="lot-picker wide"><summary>Chọn hàng bằng ảnh</summary><label class="field"><span>Tìm sản phẩm / SKU</span><input type="search" data-lot-search placeholder="Tên, màu, size hoặc SKU…"></label><div class="lot-grid">${state.lots.map(lot=>{
+      const p=state.products.find(p=>p.id===lot.productID),held=original?.lines?.filter(l=>l.lotID===lot.id).reduce((n,l)=>n+l.quantity,0)||0,count=available(state,lot.id)+held;
+      if(count<=0&&line.lotID!==lot.id)return '';
+      return `<button type="button" class="lot-choice ${line.lotID===lot.id?'selected':''}" data-action="choose-lot" data-lot="${escapeHTML(lot.id)}" data-search="${escapeHTML((p?.name+' '+p?.sku).toLocaleLowerCase('vi'))}">${photoMarkup(p)}<strong>${escapeHTML(p?.name)}</strong><small>${escapeHTML(p?.sku)} · lô ${shortID(lot.id)} · còn ${count}</small></button>`;
+    }).join('')}</div></details>`;
+  }
   function orderLine(state,line={},original=null) {
     const options=[['','Chọn lô nhập'], ...state.lots.map(lot=>{
       const held=original?.lines?.filter(l=>l.lotID===lot.id).reduce((n,l)=>n+l.quantity,0)||0;
       const count=available(state,lot.id)+held;
       return [lot.id,`${lotLabel(state,lot)} • có thể bán ${count}`];
     })];
-    return `<div class="line-card wide" data-line="order" data-id="${escapeHTML(line.id || uuid())}"><div class="form-grid">${select('lotID','Lô hàng',line.lotID || '',options,true)}${input('quantity','Số chiếc',line.quantity??1,{integer:true})}${moneyInput('unitPrice','Giá bán / chiếc JPY',line.unitPrice??'')}</div><button type="button" class="btn danger" data-action="remove-line">Bỏ dòng</button></div>`;
+    return `<div class="line-card wide" data-line="order" data-id="${escapeHTML(line.id || uuid())}"><div class="form-grid">${select('lotID','Lô hàng',line.lotID || '',options,true)}${lotCards(state,line,original)}${input('quantity','Số chiếc',line.quantity??1,{integer:true})}${moneyInput('unitPrice','Giá bán / chiếc JPY',line.unitPrice??'')}</div><button type="button" class="btn danger" data-action="remove-line">Bỏ dòng</button></div>`;
   }
   function refundLines(state,orderID,current) {
     const order=state.orders.find(o=>o.id===orderID);
@@ -85,9 +96,10 @@ export function createEditors({getState, commit, notify}) {
   }
   function divCash(c){return c.currency==='VND'?div(c.amount,c.fx):c.amount;}
   function formMarkup(type,record,extras,state) {
-    const r=record||{};
+    const r=record||extras.copy||{};
     const date=input('date',type==='wage'?'Ngày nhận lương':'Ngày ghi nhận',r.date?tokyoDay(r.date):today(),{type:'date'});
-    if(type==='product')return section('Thông tin sản phẩm',input('name','Tên (kèm màu / kích cỡ)',r.name||'',{wide:true})+input('sku','SKU duy nhất',r.sku||'',{hint:'Ví dụ AO-TRANG-M. Sửa tên/SKU không đổi giá vốn.'}));
+    if(type==='product')return section('Thông tin sản phẩm',input('modelName','Tên mẫu',r.modelName||r.name||'',{wide:true,hint:'Ví dụ Áo thun. Mỗi màu và size có một SKU riêng.'})+input('color','Màu sắc',r.color||'',{required:false,placeholder:'Trắng'})+input('size','Kích cỡ',r.size||'',{required:false,placeholder:'M / L / Free size'})+input('sku','SKU duy nhất',record?.sku||'',{hint:'Có thể sửa SKU gợi ý trước khi lưu.'})+'<button type="button" class="btn secondary" data-action="suggest-sku">Gợi ý SKU</button>')+
+      section('Ảnh sản phẩm','<div class="wide photo-editor"><div data-photo-preview></div><div class="photo-controls"><button type="button" class="btn secondary" data-action="photo-library">Chọn ảnh từ máy</button><button type="button" class="btn secondary" data-action="photo-camera">Chụp ảnh</button><button type="button" class="btn secondary" data-action="photo-remove">Bỏ ảnh</button><small class="muted" data-photo-status>Một ảnh chính. Ảnh được thu nhỏ và lưu trên thiết bị.</small></div><input type="file" data-photo-file accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden><input type="file" data-photo-camera accept="image/*" capture="environment" hidden></div>','Ảnh dùng chung khi tạo biến thể. Đổi ảnh của một sản phẩm không đổi ảnh của sản phẩm khác.');
     if(type==='purchase')return section('Thông tin phiếu',date+input('note','Nhà cung cấp / ghi chú',r.note||'',{required:false,wide:true}))+
       section('Các mặt hàng',`<div class="wide" data-lines>${(r.lines?.length?r.lines:[{}]).map(line=>purchaseLine(state,line)).join('')}</div><button type="button" class="btn secondary" data-action="add-purchase-line">＋ Thêm mặt hàng</button>`,'Điền trực tiếp từng dòng. Tất cả dòng đang hiển thị đều được lưu; không cần bấm thêm vào phiếu.')+
       section('Phí nhập chung',moneyInput('freightOriginal','Phí vận chuyển / thuế nhập',r.freightOriginal??r.freightJPY??'0')+select('freightCurrency','Tiền phí',r.freightCurrency||'JPY',currencyOptions)+`<div data-freight-fx>${moneyInput('freightFX','FX phí: VND cho 1 JPY',r.freightFX??'170')}</div>`+select('allocation','Chia phí theo',r.allocation||'Giá trị',[['Giá trị','Giá trị tiền hàng'],['Số lượng','Số chiếc']]),'Phí nhập được cộng vào giá vốn từng lô, chưa trừ hết vào lợi nhuận khi hàng chưa bán.');
@@ -126,8 +138,10 @@ export function createEditors({getState, commit, notify}) {
   function build(type,record,extras,form,state){
     const id=record?.id||extras.id;
     if(type==='product'){
-      const item={id,name:valueOf(form,'name').trim(),sku:valueOf(form,'sku').trim()};
-      return {next:saveProduct(state,item),rows:[['Tên',item.name],['SKU',item.sku]],message:record?'Đã sửa sản phẩm.':'Đã thêm sản phẩm.'};
+      const modelName=valueOf(form,'modelName').trim(),color=valueOf(form,'color').trim(),size=valueOf(form,'size').trim();
+      if(!modelName)throw Error('Nhập tên mẫu sản phẩm.');
+      const item={id,modelName,color,size,name:[modelName,color,size].filter(Boolean).join(' · '),sku:valueOf(form,'sku').trim(),...(context.imageId?{imageId:context.imageId}:{})};
+      return {next:saveProduct(state,item),assets:context.asset?[context.asset]:[],rows:[['Tên',item.name],['SKU',item.sku],['Ảnh',context.imageId?'Có ảnh':'Chưa có ảnh']],message:record?'Đã sửa sản phẩm.':'Đã thêm sản phẩm.'};
     }
     if(type==='purchase'){
       const lines=[...form.querySelectorAll('[data-line="purchase"]')].map(row=>{
@@ -172,15 +186,24 @@ export function createEditors({getState, commit, notify}) {
     review.innerHTML=`<h3>Xem lại trước khi lưu</h3><dl>${result.rows.map(([label,value])=>`<div><dt>${escapeHTML(label)}</dt><dd>${escapeHTML(value)}</dd></div>`).join('')}</dl><p class="muted">Kiểm tra kỹ số tiền, ngày và ảnh hưởng kho. Chỉ xác nhận khi thông tin đúng.</p><div class="dialog-actions"><button type="button" class="btn secondary" data-action="back">Quay lại sửa</button><button type="button" class="btn primary" data-action="confirm">Xác nhận lưu</button></div>`;
     dialog.querySelector('[data-body]').append(review);review.querySelector('[data-action="confirm"]').focus();
   }
-  function changed(){const form=dialog.querySelector('form');if(!form)return false;return [...form.querySelectorAll('input,select')].map(el=>el.type==='checkbox'?el.checked:el.value).join('\u0000')!==initialMarkup;}
-  function close(force=false){if(submitting)return;if(!force&&changed()&&!window.confirm('Bỏ các thay đổi chưa lưu?'))return;dialog.close();context=null;}
+  function changed(){const form=dialog.querySelector('form');if(!form)return false;return !!context?.photoChanged||[...form.querySelectorAll('input,select')].map(el=>el.type==='checkbox'?el.checked:el.value).join('\u0000')!==initialMarkup;}
+  function close(force=false){if(submitting||photoBusy)return;if(!force&&changed()&&!window.confirm('Bỏ các thay đổi chưa lưu?'))return;dialog.close();disposePhoto();context=null;}
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('submit',event=>{
-    event.preventDefault();if(!context||submitting)return;
+    event.preventDefault();if(!context||submitting)return;if(photoBusy){showError(Error('Đang xử lý ảnh, vui lòng chờ.'));return;}
     try{const form=dialog.querySelector('form');const result=build(context.type,context.record,context.extras,form,getState());showReview(result);}catch(error){showError(error);}
   });
-  dialog.addEventListener('change',event=>{
+  dialog.addEventListener('input',event=>{if(context?.type==='product'){if(event.target.name==='sku')context.skuAuto=false;else if(['modelName','color','size'].includes(event.target.name)&&context.skuAuto){const form=dialog.querySelector('form');form.querySelector('[name="sku"]').value=suggestSKU(getState(),valueOf(form,'modelName'),valueOf(form,'color'),valueOf(form,'size'));}}if(event.target.matches('[data-lot-search]')){const q=event.target.value.toLocaleLowerCase('vi');event.target.closest('.lot-picker').querySelectorAll('[data-search]').forEach(el=>el.hidden=!el.dataset.search.includes(q));}});
+  dialog.addEventListener('change',async event=>{
     if(!context)return;toggleFields();
+    if(event.target.matches('[data-photo-file],[data-photo-camera]')){
+      const file=event.target.files[0];event.target.value='';if(!file)return;const current=context;photoBusy=true;
+      const status=dialog.querySelector('[data-photo-status]');status.textContent='Đang thu nhỏ ảnh…';
+      try{const asset=await preparePhoto(file);if(current!==context)return;context.asset=asset;context.imageId=asset.id;context.photoChanged=true;updatePhoto();status.textContent=`Ảnh đã sẵn sàng · ${Math.ceil(asset.blob.size/1024)} KB. Chưa lưu đến khi xác nhận.`;clearError();}
+      catch(error){showError(error);status.textContent='Chưa thay ảnh. Chọn ảnh khác để thử lại.';}finally{photoBusy=false;}return;
+    }
+    if(event.target.name==='lotID'){const row=event.target.closest('[data-line]');row.querySelectorAll('[data-lot]').forEach(b=>b.classList.toggle('selected',b.dataset.lot===event.target.value));}
+
     if(context.type==='refund'&&event.target.name==='orderID'){
       const field=dialog.querySelector('[name="lineID"]');field.innerHTML=refundLines(getState(),event.target.value,context.record).map(([id,label])=>`<option value="${escapeHTML(id)}">${escapeHTML(label)}</option>`).join('');
     }
@@ -189,9 +212,14 @@ export function createEditors({getState, commit, notify}) {
   dialog.addEventListener('click',async event=>{
     const button=event.target.closest('[data-action]');if(!button||!context)return;const action=button.dataset.action;const form=dialog.querySelector('form');
     if(action==='close'){close();return;}
+    if(action==='photo-library'||action==='photo-camera'){if(!photoBusy)dialog.querySelector(action==='photo-camera'?'[data-photo-camera]':'[data-photo-file]').click();return;}
+    if(action==='photo-remove'){if(photoBusy)return;context.asset=null;context.imageId=null;context.photoChanged=true;updatePhoto();dialog.querySelector('[data-photo-status]').textContent='Ảnh sẽ được bỏ khi xác nhận lưu.';return;}
+    if(action==='suggest-sku'){context.skuAuto=true;form.querySelector('[name="sku"]').value=suggestSKU(getState(),valueOf(form,'modelName'),valueOf(form,'color'),valueOf(form,'size'),context.record?.id);return;}
+    if(action==='choose-lot'){const row=button.closest('[data-line]'),field=row.querySelector('[name="lotID"]');field.value=button.dataset.lot;row.querySelectorAll('[data-lot]').forEach(b=>b.classList.toggle('selected',b===button));button.closest('details').open=false;row.querySelector('[name="quantity"]').focus();return;}
+
     if(action==='remove-line'){button.closest('[data-line]').remove();return;}
     if(action==='add-purchase-line'||action==='add-order-line'){
-      form.querySelector('[data-lines]').insertAdjacentHTML('beforeend',action==='add-purchase-line'?purchaseLine(getState()):orderLine(getState(),{},context.record));toggleFields();form.querySelector('[data-lines] [data-line]:last-child select')?.focus();return;
+      form.querySelector('[data-lines]').insertAdjacentHTML('beforeend',action==='add-purchase-line'?purchaseLine(getState()):orderLine(getState(),{},context.record));toggleFields();hydratePhotos(dialog);form.querySelector('[data-lines] [data-line]:last-child select')?.focus();return;
     }
     if(action==='back'){dialog.querySelector('[data-review]')?.remove();form.hidden=false;return;}
     if(action==='shipping-default'){form.querySelector('[name="shippingCost"]').value=valueOf(form,'shippingMethod')==='Letter Pack Plus'?getState().settings.plus:getState().settings.light;return;}
@@ -200,16 +228,17 @@ export function createEditors({getState, commit, notify}) {
     }
     if(action==='confirm'){
       if(submitting)return;submitting=true;button.disabled=true;button.textContent='Đang lưu…';
-      try{const result=build(context.type,context.record,context.extras,form,getState());await commit(result.next,result.message);submitting=false;close(true);}catch(error){submitting=false;button.disabled=false;button.textContent='Xác nhận lưu';showError(error);}return;
+      try{const result=build(context.type,context.record,context.extras,form,getState());await commit(result.next,result.message,result.assets||[]);submitting=false;close(true);}catch(error){submitting=false;button.disabled=false;button.textContent='Xác nhận lưu';showError(error);}return;
     }
   });
   function open(type,record=null,extras={}){
-    if(submitting)return;
+    if(submitting||photoBusy)return;
     try{
       if(dialog.open&&!window.confirm('Đóng biểu mẫu hiện tại để mở biểu mẫu khác?'))return;
-      context={type,record:record?structuredClone(record):null,extras:{...extras,id:record?.id||uuid()}};
+      disposePhoto();context={type,record:record?structuredClone(record):null,extras:{...extras,id:record?.id||uuid()},imageId:record?.imageId||extras.copy?.imageId||null,asset:null,photoChanged:false,skuAuto:!record};
       dialog.innerHTML=`<div class="dialog-head"><div><p class="muted">${record?'Chỉnh sửa':'Thêm mới'}</p><h2>${escapeHTML(titles[type]||'Nhập liệu')}</h2></div><button type="button" class="btn secondary" data-action="close" aria-label="Đóng biểu mẫu">Đóng</button></div><div class="error" data-editor-error tabindex="-1" role="alert" hidden></div><div data-body><form novalidate><div>${formMarkup(type,record,extras,getState())}</div><details class="form-section"><summary>Hướng dẫn nhập nhanh</summary><p class="muted">Số tiền không dùng dấu chấm phân cách hàng nghìn: nhập 170000. Có thể nhập 10,5 cho số giờ. Ngày được tính theo giờ Nhật. Bấm Xem lại để kiểm tra, sau đó Xác nhận lưu. Không mất dòng hàng đang nhập khi thêm mặt hàng khác.</p></details><div class="dialog-actions"><button type="button" class="btn secondary" data-action="close">Hủy</button><button type="submit" class="btn primary">Xem lại trước khi lưu</button></div></form></div>`;
-      toggleFields();const form=dialog.querySelector('form');initialMarkup=[...form.querySelectorAll('input,select')].map(el=>el.type==='checkbox'?el.checked:el.value).join('\u0000');
+      toggleFields();if(type==='product'){updatePhoto();if(!record&&extras.copy)dialog.querySelector('[name="sku"]').value=suggestSKU(getState(),extras.copy?.modelName||extras.copy?.name||'SP',extras.copy?.color,extras.copy?.size);}
+      hydratePhotos(dialog);const form=dialog.querySelector('form');initialMarkup=[...form.querySelectorAll('input,select')].map(el=>el.type==='checkbox'?el.checked:el.value).join('\u0000');
       if(!dialog.open)dialog.showModal();dialog.scrollTop=0;dialog.querySelector('input,select')?.focus();
     }catch(error){notify?.(error.message,'error');}
   }

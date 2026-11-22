@@ -1,4 +1,4 @@
-import {seal,unseal} from './vault.js';
+import {unseal} from './vault.js';
 /** Local-only persistence. A single IndexedDB transaction saves current+previous.
  * No localStorage/in-memory fallback: a failed durable write must stay visible.
  * Domain validation belongs to the caller, including before restoring previous.
@@ -19,9 +19,9 @@ export class StorageError extends Error {
 function storageError(cause, action = 'ghi') {
   if (cause instanceof StorageError) return cause;
   if (cause?.name === 'QuotaExceededError') {
-    return new StorageError('STORAGE_QUOTA', 'Bộ nhớ trình duyệt đã đầy. Chưa lưu thay đổi. Xuất JSON hiện tại, giải phóng dung lượng rồi thử lại.', cause);
+    return new StorageError('STORAGE_QUOTA', 'Bộ nhớ trình duyệt đã đầy. Chưa lưu thay đổi. Xuất ZIP hiện tại, giải phóng dung lượng rồi thử lại.', cause);
   }
-  return new StorageError('STORAGE_FAILED', `Không thể ${action} dữ liệu trên thiết bị. Thay đổi chưa được lưu. Không xóa dữ liệu trang web; thử lại hoặc xuất JSON để giữ bản sao.`, cause);
+  return new StorageError('STORAGE_FAILED', `Không thể ${action} dữ liệu trên thiết bị. Thay đổi chưa được lưu. Không xóa dữ liệu trang web; thử lại hoặc xuất ZIP để giữ bản sao.`, cause);
 }
 function emptyState() {
   return {ledger: null, revision: 0, previous: null, savedAt: null, lastBackupAt: 0};
@@ -33,6 +33,8 @@ function publicState(state) {
     savedAt: state.savedAt,
     lastBackupAt: state.lastBackupAt || 0,
     hasPrevious: !!state.previous,
+    lastFullBackupAt: state.lastFullBackupAt || 0,
+    backupRevision: state.backupRevision || 0,
   };
 }
 function checkedState(value) {
@@ -68,6 +70,7 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
   }
   if (broadcast && typeof globalThis.BroadcastChannel === 'function') {
     channel = new BroadcastChannel(`${name}-changes`);
+    channel.unref?.();
     channel.onmessage = ({data}) => {
       if (!data || data.source === source || !Number.isSafeInteger(data.revision)) return;
       if (typeof globalThis.dispatchEvent === 'function' && typeof globalThis.CustomEvent === 'function') {
@@ -86,11 +89,12 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
       }
       let request;
       let settled = false;
-      try { request = indexedDBFactory.open(name, 1); }
+      try { request = indexedDBFactory.open(name, 2); }
       catch (error) { reject(storageError(error, 'mở')); return; }
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(TABLE)) db.createObjectStore(TABLE);
+        if (!db.objectStoreNames.contains('images')) db.createObjectStore('images');
       };
       request.onerror = () => { settled = true; reject(storageError(request.error, 'mở')); };
       request.onblocked = () => {
@@ -128,7 +132,7 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
       } catch (error) { reject(storageError(error, 'đọc')); }
     });
   }
-  async function write(change, reason) {
+  async function write(change, reason, assets=[]) {
     const db = await open();
     const result = await new Promise((resolve, reject) => {
       let next;
@@ -137,12 +141,22 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
       try {
         // No await is allowed between get and put: the read/check/write share
         // one exclusive transaction, including races from other browser tabs.
-        tx = db.transaction(TABLE, 'readwrite');
+        tx = db.transaction([TABLE,'images'], 'readwrite');
         const table = tx.objectStore(TABLE);
         const request = table.get(KEY);
         request.onsuccess = () => {
           try {
             next = change(checkedState(request.result));
+            const images=tx.objectStore('images');
+            for(const asset of assets){
+              if(!/^[a-z0-9-]{1,80}$/.test(asset.id)||!(asset.blob instanceof Blob)||asset.blob.type!=='image/jpeg'||asset.blob.size>2000000)throw new StorageError('PHOTO_FORMAT','Ảnh lưu không hợp lệ.');
+              images.put(asset.blob,asset.id);
+            }
+            const refs=new Set([...(next.ledger?.products||[]),...(next.previous?.ledger?.products||[])].map(p=>p.imageId).filter(Boolean));
+            for(const id of refs){const req=images.get(id);req.onsuccess=()=>{if(!(req.result instanceof Blob)){failure=new StorageError('PHOTO_MISSING','Thiếu ảnh trong bản sao lưu. Sổ chưa được thay thế.');tx.abort();}};}
+            // Retain photos used by the current and one-step undo snapshots.
+            const cursor=images.openKeyCursor();cursor.onsuccess=()=>{const c=cursor.result;if(!c)return;if(!refs.has(c.key))images.delete(c.key);c.continue();};
+            if(reason==='migration')table.put(checkedState(request.result),'legacy-encrypted-backup');
             table.put(next, KEY);
           } catch (error) { failure = error; tx.abort(); }
         };
@@ -158,8 +172,9 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
     return result;
   }
   return {
+    async readBackup(){return readInternal();},
     async loadStore() { return publicState(await readInternal()); },
-    async saveStore(ledger, expectedRevision) {
+    async saveStore(ledger, expectedRevision, assets=[]) {
       checkedLedger(ledger);
       // Detach caller-owned arrays before the first asynchronous operation.
       // This prevents a form mutation during an IndexedDB open from altering
@@ -169,14 +184,16 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
       catch (error) { throw storageError(error); }
       return write(state => {
         checkRevision(state, expectedRevision);
+        if(state.ledger?.encrypted)throw new StorageError('MIGRATION_REQUIRED','Chuyển dữ liệu mã hóa cũ trước khi lưu.');
         return {
+          ...state,
           ledger: snapshot,
           revision: state.revision + 1,
           previous: state.ledger === null ? null : {ledger: state.ledger, revision: state.revision, savedAt: state.savedAt},
           savedAt: new Date().toISOString(),
           lastBackupAt: state.lastBackupAt || 0,
         };
-      }, 'save');
+      }, 'save', assets);
     },
     async getPrevious() { return (await readInternal()).previous || null; },
     async restoreStore(expectedRevision) {
@@ -185,6 +202,7 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
         if (!state.previous) throw new StorageError('NO_PREVIOUS', 'Chưa có bản trước để hoàn tác.');
         checkedLedger(state.previous.ledger);
         return {
+          ...state,
           ledger: state.previous.ledger,
           revision: state.revision + 1,
           previous: {ledger: state.ledger, revision: state.revision, savedAt: state.savedAt},
@@ -193,12 +211,23 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
         };
       }, 'restore');
     },
-    async setBackupAt(timestamp, expectedRevision) {
+    async setBackupAt(timestamp, expectedRevision, full=false) {
       if (!Number.isFinite(timestamp) || timestamp < 0) throw new StorageError('STORAGE_FORMAT', 'Thời điểm sao lưu không hợp lệ.');
       return write(state => {
         if (expectedRevision !== undefined) checkRevision(state, expectedRevision);
-        return {...state, lastBackupAt: timestamp};
+        return {...state, lastBackupAt: timestamp, ...(full?{lastFullBackupAt:timestamp,backupRevision:state.revision}:{})};
       }, 'backup');
+    },
+    async getImage(id){
+      const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly');let value;const req=tx.objectStore('images').get(id);req.onsuccess=()=>value=req.result;tx.oncomplete=()=>resolve(value);tx.onabort=()=>reject(storageError(tx.error,'đọc ảnh'));});
+    },
+    async migrateStore(validate){
+      const old=await readInternal();
+      if(!old.ledger?.encrypted&&!old.previous?.ledger?.encrypted)return publicState(old);
+      const ledger=old.ledger?.encrypted?await unseal(old.ledger):old.ledger;
+      const previous=old.previous?{...old.previous,ledger:old.previous.ledger?.encrypted?await unseal(old.previous.ledger):old.previous.ledger}:null;
+      if(ledger)validate(ledger);if(previous?.ledger)validate(previous.ledger);
+      return write(current=>{checkRevision(current,old.revision);if(JSON.stringify(current)!==JSON.stringify(old))throw new StorageError('STALE_REVISION','Sổ vừa đổi. Tải lại rồi chuyển dữ liệu.');return {...old,ledger,previous,revision:old.revision+1,savedAt:new Date().toISOString()};},'migration');
     },
     close() {
       database?.close();
@@ -209,9 +238,12 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
 }
 
 const store = createStore();
-async function decoded(value){return {...value,ledger:await unseal(value.ledger)};}
-export const loadStore = async () => decoded(await store.loadStore());
-export const saveStore = async (ledger,revision) => decoded(await store.saveStore(await seal(ledger),revision));
-export const getPrevious = async () => {const p=await store.getPrevious();return p?{...p,ledger:await unseal(p.ledger)}:null;};
-export const restoreStore = async revision => decoded(await store.restoreStore(revision));
-export const setBackupAt = async (timestamp,revision) => decoded(await store.setBackupAt(timestamp,revision));
+function checkPlain(value){if(value.ledger?.encrypted)throw new StorageError('MIGRATION_REQUIRED','Nhập mật khẩu cũ một lần để chuyển dữ liệu.');return value;}
+export const loadStore = async () => checkPlain(await store.loadStore());
+export const saveStore = (ledger,revision,assets=[]) => store.saveStore(ledger,revision,assets);
+export const getPrevious = () => store.getPrevious();
+export const restoreStore = revision => store.restoreStore(revision);
+export const setBackupAt = (timestamp,revision,full=false) => store.setBackupAt(timestamp,revision,full);
+export const getImage = id => store.getImage(id);
+export const migrateStore = validate => store.migrateStore(validate);
+export const getEncryptedBackup = () => store.readBackup();
