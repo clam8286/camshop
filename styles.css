@@ -31,3 +31,13 @@ dialog form,dialog section,dialog .dialog-body{min-width:0;max-width:100%}.form-
 
 .heading-actions select{width:auto;min-width:150px}.chart-axis-label{font-size:16px}
 @media(max-width:600px){.chart-canvas{min-width:680px}}
+.toast{display:flex;align-items:center;gap:14px}.toast-undo{border:1px solid #ffffff80;color:white;background:transparent;border-radius:8px;padding:7px 10px;white-space:nowrap}.quick-shipping{display:flex;flex-wrap:wrap;gap:6px;min-width:205px;margin-top:8px}.quick-shipping input{min-width:130px;flex:1;min-height:35px;font-size:14px}.quick-shipping .btn{font-size:12px}.panel>button[data-action="show-more"]{margin:16px 20px}
+@media(prefers-color-scheme:dark){
+ :root{--ink:#f8edf3;--muted:#c5afbd;--line:#4a3544;--bg:#1e1821;--blue:#f3a182;--blue-dark:#ffc6af;--danger:#ffb4c0}
+ body{background:var(--bg);color:var(--ink)}.panel,.metric:not(.emphasis),.topbar,dialog,.dialog-head,.dialog-actions,.secondary,input,select,textarea,.lot-choice,.unlock-card{background:#2a202d;color:var(--ink);border-color:#543d4e}
+ .panel-head,td,th,.task-row{border-color:#483343}th{background:#302332}.line-card,.review-card,.purchase-total,.intro-panel,.info-box,.line-estimate,.month-summary>div,.detail-summary>div,.mini-stats>div{background:#352632;color:var(--ink);border-color:#624452}
+ .subtitle,.muted,.amount-words,.intro-panel p,.intro-panel h2,.purchase-total p,.purchase-total>div:last-of-type,.breadcrumb,.goal-note,.month-summary span{color:#d8b8c9}
+ .mobile-nav{background:#281e2bf2;border-color:#503647}.mobile-nav .nav-button.active,.tabs-inline .active,.quantity-stepper button,.chart-month-buttons button[aria-pressed=true],.money-context .pill{background:#56342f;color:#ffd2b9}.tabs-inline button,.quantity-stepper{background:#302330;border-color:#684653}.quantity-stepper .input-unit{color:#d5bfcd}
+ .row-title,.detail-meta dd{color:#f8edf3}.secondary:hover,.lot-choice.selected{background:#492e3a}.chart-axis-label{fill:#d6bacb}.chart-gridline{stroke:#4b3545}.chart-zero{stroke:#b58ba4}.month-summary .revenue strong{color:#ffb28d}.month-summary .profit strong{color:#f6a3c3}.month-summary .imports strong{color:#d8b7eb}
+ #backup-banner,#global-banner,.warning-box{background:#46302c;color:#ffcfad;border-color:#795344}.pill.blue,.pill.orange{background:#583b30;color:#ffd7b5}.pill.green,.connection{background:#254837;color:#c5f1d4}.pill.red,.danger,.error{background:#552735;color:#ffbfcb;border-color:#8a465e}.product-photo{background:#493342;border-color:#69475e}.progress,.chart-scroll{background:transparent}.error-page{background:#30232f;border-color:#815163}
+}
