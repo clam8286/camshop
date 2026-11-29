@@ -1,6 +1,27 @@
-# CamShop PWA 1.4.0
+# CamShop 1.5.0
 
-Ứng dụng quản lý bán quần áo tại Nhật, giao diện tiếng Việt, dùng trên iPhone và Mac. Địa chỉ giữ nguyên: https://clam8286.github.io/camshop/ . Mã giao diện được phục vụ bằng GitHub Pages; sổ và ảnh chỉ nằm trên thiết bị, không tải lên GitHub, không có server dữ liệu hoặc đồng bộ cloud.
+CamShop quản lý bán quần áo tại Nhật bằng tiếng Việt trên iPhone và Mac. GitHub Pages phục vụ giao diện. IndexedDB của từng trình duyệt giữ sổ và ảnh. Dùng ZIP để chuyển giữa thiết bị.
+
+## Bản 1.5
+
+- Tổng quan sáng/tối có biểu đồ doanh thu, lợi nhuận và tổng vốn nhập. Tổng vốn nhập cộng quần áo sau phí và vật tư. Lợi nhuận trừ giá vốn hàng bán, giá giao/đóng gói và xét hoàn hàng.
+- Kho có chế độ lưới và danh sách, lọc theo nhóm và tồn kho. Sản phẩm hiện Hết hàng, Còn 1 chiếc hoặc Chưa nhập. Có lọc lô còn tồn trên 60 ngày, 60 tên mẫu thời trang nữ, nhóm/loại riêng, tối đa 4 ảnh và nút chụp/chọn ảnh.
+- Phiếu nhập chọn hàng bằng ảnh, nhập tổng tiền và tỷ giá riêng từng dòng. Mở và nhập lại phiếu cũ. Thanh toán mặc định tự điền và có thể đổi.
+- Bì xanh/đỏ theo từng lô mua. Khi gửi, lấy từ lô cũ còn tồn, ghi đúng một lần. 10 bì đỏ giá 5.700円 có giá vốn 570円/bì. Phí thu khách 600円 lưu riêng. Đơn cũ giữ chi phí vận chuyển đã ghi.
+- Đơn bán có gợi ý khách quen, lịch sử mua, lãi tạm tính, sao chép đơn, mẫu tin nhắn và liên kết mã Japan Post. Lọc theo ngày đơn/ngày gửi, trạng thái, tên và tracking. Sắp xếp theo lượt thêm hoặc tên khách. Đơn cũ có thể thiếu ngày gửi. Các khách trùng tên hiển thị chung trong lịch sử theo tên.
+- Báo cáo tháng, sản phẩm và lô, VND tham khảo, CSV cho Excel, lịch lương giờ lẻ, phương thức thanh toán tự chỉnh, tìm kiếm chung và tối đa ba bản để hoàn tác.
+- Nhập ZIP/JSON CamShop, xem số đơn/sản phẩm/ảnh và mốc sửa trước khi thay thế. ZIP 1.4 cũ có thể thiếu mốc sửa. Giữ bản sao trước khi chuyển sổ. Sổ và ảnh demo localhost nằm trong cơ sở dữ liệu riêng.
+- Cài đặt → Quản lý chứng từ nâng cao giữ công cụ sửa/xóa chứng từ, chọn lô thủ công và định giá tồn theo năm. Hai giao diện dùng cùng sổ. Mở bản này trên chính trình duyệt đã dùng CamShop để thấy dữ liệu hiện có. Nếu đã cài PWA, dùng nút cập nhật trong app khi xuất hiện.
+
+## Chạy và kiểm thử trên Mac
+
+```sh
+python3 -m http.server 8842 --bind 127.0.0.1 --directory dist
+node --test tests/{domain,media,purchasing,performance,platform,workflows,shell,studio}.test.mjs
+node scripts/generate-sw.mjs --check
+```
+
+Mở http://127.0.0.1:8842/ để dùng sổ thử riêng. Các phần dưới đây ghi lại giao diện quản lý nâng cao và các phiên bản trước.
 
 ## Mới trong 1.3.0
 
@@ -98,11 +119,25 @@ Ngày 2026-11-22: 66 kiểm tra nghiệp vụ cũ, 4 nhóm kiểm tra media/ZIP,
 
 Viewport 390px: form rộng374px, lề8px, không tràn ngang; biểu đồ tự hiện tháng đã chọn và có thể vuốt ngang. Viewport 1280px: trang không tràn ngang, cả 12 tháng nằm trong khung biểu đồ. Chưa trực tiếp kiểm tra bàn phím/camera/Home Screen trên iPhone vật lý ở bản này.
 
-## Yêu cầu đã ghi nhận cho lần cập nhật sau — chọn hàng và thanh toán
+## Yêu cầu đã ghi nhận cho lần cập nhật sau
 
 Trạng thái: chỉ ghi nhận theo yêu cầu người dùng, chưa triển khai hoặc phát hành các chức năng dưới đây.
 
+### Bộ nhận diện CamShop — ĐÃ CHỐT ngày 2026-11-29
+
+- Người dùng xác nhận dùng bộ nhận diện trong thư mục `/Users/tranvanchien/Documents/個人/XinViSa/通信販売/CamShop` cho bản cập nhật tới. Đây là phương án đã duyệt, không còn là đề xuất lựa chọn.
+- Giữ tên **CamShop**, biểu tượng chữ C cách điệu quả cam có lá; dùng đúng hình và tỷ lệ của bộ SVG đã cung cấp, không tự thiết kế lại hoặc lấy hình cắt từ bảng minh họa AI.
+- Logo: `logo.svg`, `logo-cream.svg`, `logo-black.svg`, `logo-white.svg`; biểu tượng độc lập: `symbol.svg`; nguồn icon: `icon-master.svg`. Chữ logo đã chuyển thành đường vector, không cần tải font ngoài.
+- Icon app: `icon-180.png` cho Apple touch icon, `icon-192.png` và `icon-512.png` cho manifest; `icon-1024.png` là bản lớn. Khi triển khai cần tạo/kiểm tra bản maskable tương ứng từ cùng nguồn đã duyệt, giữ vùng an toàn và nền đặc.
+- Avatar: `avatar-1024.png` là bản chỉ biểu tượng; `avatar-wordmark-1024.png` có tên. `preview.png` và `README.txt` là tài liệu tham chiếu của bộ nhận diện.
+- **Cập nhật lựa chọn avatar ngày 2026-11-29:** ở lần triển khai tới, dùng ảnh `/Users/tranvanchien/Documents/個人/XinViSa/通信販売/CamShop/Logo CamShop Mùa Cam Dễ Thương.png` thay cho `avatar-wordmark-1024.png`. Ảnh được chọn có chữ C quả cam, mascot cam vẫy tay cầm túi áo, chữ CamShop và nền hồng/kem. Nguồn hiện là PNG 1254 × 1254; khi triển khai xuất bản 1024 × 1024 phù hợp tên tệp, giữ nguyên bố cục và nội dung đã duyệt. Lựa chọn này thay quyết định dùng avatar wordmark cũ; không đổi lựa chọn icon app hay các logo SVG. Người dùng xác nhận **chỉ lưu yêu cầu lúc này**: chưa thay tệp ảnh nguồn/đích, chưa sửa code hoặc phát hành.
+- Bảng màu đã duyệt: cam đào `#F47C54`, hồng đất `#D95F76`, kem `#FFF6EE`, tím mận `#352737`. Ưu tiên đồng nhất icon, logo trong app và các biến thể sáng/tối với bộ gốc.
+- Áp dụng ở lần cập nhật được triển khai tiếp theo; giữ đường dẫn app và dữ liệu hiện có. Kiểm tra icon nhỏ, manifest, cache cập nhật và iPhone Home Screen; không hướng dẫn xóa dữ liệu app để đổi icon.
+- Lượt ghi nhận này chỉ cập nhật tài liệu kế hoạch; chưa thay tài sản runtime, code, ZIP bản phát hành hoặc website đang dùng.
+
 ### Nhập hàng: phần Các mặt hàng
+
+- Yêu cầu ghi nhận cho lần sửa demo tới: khôi phục nút Chụp ảnh bên cạnh Chọn ảnh có sẵn; thêm gợi ý tên có thể sửa và danh mục hai cấp dành cho thời trang nữ 20–29 tuổi. Danh mục và ví dụ chi tiết nằm trong README của CamShop-demo-local. Chỉ lưu kế hoạch.
 
 - Thiết kế bộ chọn sản phẩm trực quan có ảnh, tương tự bộ chọn hàng trong Tạo đơn bán; bấm chọn nhanh khi nhập kho.
 - Tìm nhanh theo tên và mã/SKU.
@@ -114,6 +149,70 @@ Trạng thái: chỉ ghi nhận theo yêu cầu người dùng, chưa triển kh
 - Người dùng tự thêm phương thức, đổi tên và xóa bớt (ví dụ Tiền mặt, Chuyển khoản, PayPay, Thẻ).
 - Chọn phương thức mặc định, tự điền cho đơn bán và phiếu nhập mới; vẫn cho đổi riêng từng chứng từ.
 - Ràng buộc triển khai cần giải quyết: giữ liên kết/lịch sử chứng từ khi đổi tên hoặc xóa phương thức đã dùng; không xóa kéo theo giao dịch. Phiếu nhập hiện chưa có trường thanh toán riêng, cần bổ sung rõ ràng mà không làm phát sinh ghi thu/chi hay doanh thu hai lần.
+
+### Kho vật tư đóng gói — ghi nhận ngày 2026-11-26
+
+- Có nhóm riêng “Vật tư đóng gói” trong Kho hàng, tách khỏi hàng bán: bì Letter Pack Light xanh, Plus đỏ; cho mở rộng túi, hộp, băng keo.
+- Nhập theo từng lô: ngày, loại vật tư, số lượng, tổng tiền thực mua; tự tính giá vốn mỗi chiếc. Ví dụ người dùng cung cấp: 10 bì đỏ mua 5.700円 → vốn 570円/bì, dù giá tham chiếu là 600円. Bì xanh có giá tham chiếu 430円; các giá tham chiếu cần cho chỉnh sửa.
+- Theo dõi nhập, đã dùng, còn lại, giá trị tồn và cảnh báo sắp hết. Dùng lô cũ trước, giữ giá vốn theo từng lô và giá vốn vật tư của đơn đã ghi nhận.
+- Chọn phương thức gửi trong đơn tự chọn loại bì tương ứng, mặc định 1 bì/kiện và cho đổi số lượng. Khi xác nhận “Đã gửi”, trừ kho đúng một lần; chuyển “Hoàn tất” hoặc bấm lại không trừ thêm. Khi sửa/hủy phải xử lý việc cấp vật tư rõ ràng; không tự hoàn bì đã sử dụng vào kho.
+- Tách phí vận chuyển thu khách, giá vốn bì thực dùng và chi phí gửi khác. Bì đã bao gồm cước thì không tính cùng khoản phí hai lần. Mua vật tư tăng tồn vật tư; khi dùng tính vào chi phí tương ứng, không trừ lặp tiền mua lẫn giá vốn sử dụng khỏi lợi nhuận.
+- Có phương thức “Người nhận trả cước — 着払い”: mặc định phí shop thu/trả bằng 0, không tự trừ bì Letter Pack; vẫn có thể ghi nhận vật tư đóng gói thực dùng. Không nhầm với 代引 (thu hộ tiền hàng).
+- Có ghi nhận “Dùng ngoài đơn / hỏng” kèm ngày và ghi chú để đối chiếu tồn thực tế; báo cáo giá trị tồn vật tư riêng với tồn quần áo.
+
+### Tổng quan: Tổng vốn nhập — BẮT BUỘC cho lần sửa tới, ghi nhận ngày 2026-11-29
+
+- Người dùng xác nhận đây là mục cần thiết. Đưa ô **Tổng vốn nhập** lên nhóm số liệu chính của Tổng quan, cùng Doanh thu, Lợi nhuận và Tiền thực thu; không chỉ để vốn nhập trong biểu đồ hoặc giá trị tồn phía dưới.
+- Theo khoảng thời gian đang chọn, hiển thị rõ **Vốn nhập quần áo** (tiền hàng + phí nhập/đưa sang Nhật), **Vốn mua vật tư** (bì xanh/đỏ, túi/hộp...) và **Tổng vốn nhập = hai khoản cộng lại**. Có thể bấm ô tổng để xem chi tiết hai phần và chứng từ liên quan; biểu đồ/CSV phải đặt tên rõ khi là vốn quần áo hoặc vốn tổng.
+- Giữ **Vốn còn trong kho** riêng: giá vốn quần áo chưa bán và vật tư chưa dùng. Không dùng số tồn thay cho tổng vốn đã nhập và không trừ toàn bộ tiền nhập kho vào lợi nhuận bán hàng trong kỳ.
+- Ví dụ đã thống nhất: 1 áo có vốn sau phí nhập 1.000円 + 10 bì đỏ mua 5.700円 → tổng vốn nhập 6.700円. Bán áo 1.900円 + phí thu khách 600円, dùng 1 bì vốn 570円 → vốn đơn 1.570円, lãi 930円; còn 9 bì trị giá 5.130円. Phí nhập đã nằm trong vốn áo không trừ lần hai.
+- Nếu các khoản mua đã thanh toán đủ thì tổng vốn nhập bằng số vốn thực bỏ ra cho các lần nhập đó. Nếu hỗ trợ mua còn nợ, cần tách tiền đã chi và giá trị nhập, không gọi mọi khoản nhập là tiền thực chi.
+- Đây là yêu cầu cho cả lần sửa demo local tiếp theo và bản ứng dụng tới. Lượt này chỉ lưu ghi chú, chưa sửa code, demo hoặc bản phát hành.
+
+### Đổi màu dòng sản phẩm theo số tồn — ghi nhận ngày 2026-11-26
+
+- Tô màu cả dòng để nhận diện nhanh, phù hợp màu cam hồng của app: hết hàng dùng màu cảnh báo đỏ/hồng nhẹ; còn dưới 2 chiếc dùng màu cam/vàng nhẹ. Kiểm tra độ tương phản ở cả giao diện sáng và tối.
+- Ngưỡng chính xác: đã nhập nhưng tồn 0 → “Hết hàng”; tồn 1 → “Sắp hết”; tồn từ 2 trở lên → màu bình thường. “Dưới 2” không phải “2 trở xuống”, cũng không phải ngưỡng 1–3 của bộ lọc hiện tại.
+- Có nhãn chữ cùng màu để không chỉ dựa vào màu sắc. Phân biệt sản phẩm chưa từng nhập kho với sản phẩm đã bán hết.
+- Đây là yêu cầu cho bản cập nhật tới; chưa thay đổi mã ứng dụng, dữ liệu, phiên bản hoặc bản đang phát hành.
+
+### Đánh giá đề xuất bổ sung — ghi nhận ngày 2026-11-26
+
+Người dùng xác nhận: **chỉ lưu kế hoạch cho bản tới, chưa sửa code và chưa phát hành**. Các mục kho vật tư, màu dòng tồn 0/1 chiếc, bộ chọn hàng nhập và phương thức thanh toán phía trên vẫn được giữ. Ưu tiên dưới đây là thứ tự đề xuất, không phải thông báo tính năng đã có hoặc cam kết đưa tất cả vào cùng một lần phát hành.
+
+| Đề xuất | Hiện trạng đã rà trong mã 1.4.0 | Đánh giá / thứ tự |
+|---|---|---|
+| So sánh sổ trước khi nhập ZIP/JSON, cảnh báo sổ cũ | Có xác nhận thay thế và số bản ghi của tệp nhập; chưa so hai bên, chưa kiểm tra độ mới của sổ | **Ưu tiên cao nhất**: bảo vệ dữ liệu khi chuyển iPhone ↔ Mac |
+| Gợi ý khách quen và xem lịch sử mua | Tên khách vẫn là chữ tự do; chưa có gợi ý/danh mục khách | **Làm sớm**: giảm gõ và theo dõi khách quay lại |
+| Soạn tin nhắn để sao chép vào Zalo/LINE | Chưa có mẫu tin nhắn; hiện chỉ lưu tên phương thức thanh toán, chưa có chi tiết tài khoản nhận tiền | **Làm sớm**: xác nhận đơn, nhắc tiền còn thiếu, báo đã gửi |
+| Bấm tracking mở Japan Post | Mã đang ở ô chữ, chưa có nút tra cứu | **Làm sớm**: thay đổi nhỏ, hữu ích mỗi đơn; chỉ mở link ngoài |
+| Giá vốn và lãi tạm tính trong lúc tạo đơn | Đã có số lãi ở bước Xem lại; chưa cập nhật ngay khi chọn lô/gõ giá | **Làm sớm**: mở rộng phép tính đang có và cảnh báo bán lỗ |
+| Chọn nhanh phí Letter Pack Light/Plus | Đã có phương thức và nút “Dùng giá gửi mặc định”; đổi phương thức chưa tự điền phí | **Cải tiến cùng kho vật tư**, tách giá vốn bì thực mua với phí thu khách |
+| Hàng tồn trên 60 ngày | Đã có ngày lô và số tồn, chưa có bộ lọc tuổi tồn | **Nên làm sớm**: tính trên từng lô còn hàng để hỗ trợ quyết định bán |
+| Sao chép đơn / Nhập lại từ phiếu cũ | Chưa có luồng này cho đơn/phiếu; hiện chỉ có sao chép biến thể sản phẩm | **Nên làm sau các mục an toàn và thao tác nhanh** |
+| CSV riêng tháng, chi tiết đơn và tồn kho | CSV năm đã có 12 tháng và chi tiết lương; chưa có các tệp xuất riêng này | **Nên làm sớm**: bổ sung phạm vi xuất, giữ BOM UTF-8 |
+| Báo cáo theo sản phẩm / tỷ lệ bán hết từng lô | Có chi tiết lô trong sản phẩm; chưa có báo cáo xếp hạng | **Giai đoạn sau**: hữu ích nhưng cần thống nhất cách phân bổ phí đơn |
+| Nhiều ảnh mỗi sản phẩm và chia sẻ ảnh kèm thông tin | Hiện một ảnh/sản phẩm; chưa có chia sẻ ảnh sản phẩm | **Tách hai bước**: chia sẻ ảnh hiện có trước, album nhiều ảnh sau |
+| Hiện doanh thu/lợi nhuận quy đổi VND | Chưa có tỷ giá hiển thị chung cho báo cáo | **Giai đoạn sau, tùy chọn**: quy đổi tham khảo, giữ JPY làm giá trị sổ |
+| Hoàn tác 3 bước | Chỉ current + previous; dọn ảnh cũng chỉ xét hai bản này | **Giai đoạn sau**: cần nâng lưu trữ và kiểm tra ảnh/rollback, không chỉ thêm nút |
+| Số đơn chờ gửi trên icon app | Chưa có Badging API | **Để sau, tùy chọn**: kiểm tra hỗ trợ và quyền thông báo trên iPhone |
+| Lịch giờ làm và lương | Hiện danh sách lương, chưa có lịch | **Để sau**: chỉ là cách xem thêm, tránh ghi trùng ca và tổng kỳ |
+| Tìm kiếm chung đơn/khách/sản phẩm | Hiện tìm riêng ở Kho và Đơn | **Để sau**: mở đúng bản ghi từ kết quả, giới hạn số kết quả |
+
+Các điểm cần giữ khi triển khai:
+
+- **Chuyển sổ:** đối chiếu sổ hiện tại và tệp nhập theo số sản phẩm/đơn/phiếu, ảnh, thời điểm sửa sổ và thời điểm xuất. Backup hiện chỉ có `exportedAt`, chưa mang `savedAt` của sổ. Cần bổ sung metadata tương thích file cũ; file thiếu thông tin phải hiện “không xác định”. Không dùng ngày sửa file ngoài hệ điều hành, ngày đơn mới nhất hoặc revision giữa hai máy để kết luận sổ mới hơn. Đồng hồ thiết bị có thể lệch; cảnh báo chỉ hỗ trợ quyết định, không bảo đảm nhận diện mọi nhánh sửa song song. Cho sao lưu ZIP hiện tại ngay trước khi thay thế, giữ ghi nguyên tử/CAS, không tự ghép hai sổ.
+- **Khách và tin nhắn:** gợi ý từ tên đã dùng, không tự gộp hai người trùng tên. Lịch sử phân biệt tổng mua sau hoàn, thực thu và còn nợ. Mẫu tin có hàng/màu/size/số lượng, tổng tiền, tiền còn thiếu, thông tin nhận tiền do người dùng nhập và tracking/link khi có. Xem trước rồi sao chép; người dùng tự dán/gửi. Không suy đoán số tài khoản hoặc lấy toàn bộ tổng đơn để nhắc thu khi khách đã trả một phần.
+- **Lãi và vận chuyển:** dùng lại công thức decimal của bước Xem lại; hiện giá vốn, lãi gộp/chiếc và lãi tạm tính cả đơn sau phí. Khi có kho vật tư, lấy giá vốn bì thực dùng, không lấy giá niêm yết thay vốn. Tự gợi ý phí gửi theo phương thức nhưng giữ rõ hai ô chi phí và phí thu khách, không âm thầm ghi đè số đã sửa tay hoặc số đã lưu trong đơn cũ.
+- **Tuổi tồn / báo cáo sản phẩm:** “tồn trên 60 ngày” là số chiếc còn trong lô nhập đã quá 60 ngày, tính theo giờ Nhật; khác với “60 ngày không bán được”. Không gộp tồn mới thành hàng cũ. Số bán và tỷ lệ bán hết phải xét hoàn hàng. Lãi sản phẩm trước tiên nên là lãi gộp sau giá vốn; muốn lãi sau phí gửi/vật tư phải có quy tắc phân bổ cho đơn nhiều sản phẩm và ghi rõ quy tắc.
+- **Sao chép:** tạo ID và ngày mới; nhập lại cho kiểm tra tỷ giá/giá mua hiện tại. Đơn lặp kiểm tra tồn và chọn lô còn hàng, tính lại giá vốn; không sao chép tiền đã thu, phiếu hoàn, tracking, trạng thái gửi hoặc việc đã trừ bì. Chưa lưu thì không phát sinh nhập/xuất/thu tiền.
+- **CSV / VND:** xuất tháng theo múi giờ Nhật; chi tiết đơn tách doanh thu sau hoàn, thực thu và nợ, tồn kho phải ghi rõ ngày chốt và giá vốn. Giữ BOM, dấu phân cách và bảo vệ ô công thức như hiện tại. Quy đổi VND phải hiện tỷ giá VND/JPY người dùng chọn và nhãn tham khảo, không thay đổi phép tính JPY hoặc sửa tỷ giá lịch sử trong sổ.
+- **Ảnh / hoàn tác nhiều bước:** một `imageId` hiện đi xuyên UI, validator, ZIP và dọn ảnh. Album phải đọc được sổ/backup một ảnh cũ và kiểm tra dung lượng. Giữ 3 phiên bản trước cần giữ cả ảnh của mọi snapshot, migrate an toàn, revision tăng đơn điệu và thử nhập ZIP/reset/ảnh dùng chung/undo liên tiếp/quota. Lịch sử nội bộ không thay thế ZIP giữ ngoài app.
+
+Nguồn kiểm chứng cho lần triển khai (2026-11-26):
+
+- Mẫu link trực tiếp `https://trackings.post.japanpost.jp/services/srv/search/direct?locale=ja&reqCodeNo1={MA_TRACKING}` được nêu trong [tài liệu thao tác chính thức Japan Post](https://www.post.japanpost.jp/yu-packprint-r/member/download/instructions/%EF%BC%95%EF%BC%8E%E6%93%8D%E4%BD%9C%E8%AA%AC%E6%98%8E%E6%9B%B8.pdf). [Trang tra cứu chính thức](https://www.post.japanpost.jp/receive/tracking/) yêu cầu bỏ dấu gạch nối và nhập mã 11–13 ký tự nửa chiều rộng. Link phải cố định đúng tên miền, chuẩn hóa mã trước khi tạo URL và mở tab ngoài; không gọi API/fetch hay nới CSP. Công cụ đọc web chưa mở được endpoint direct với mã giả; cần thử lại bằng trình duyệt khi triển khai, không xem việc tìm thấy mẫu URL là đã kiểm chứng giao hàng thật. Có đường lui mở [trang nhập mã](https://trackings.post.japanpost.jp/services/srv/search/input) và sao chép mã.
+- [WebKit: Badging for Home Screen Web Apps](https://webkit.org/blog/14112/badging-for-home-screen-web-apps/) xác nhận hiển thị badge trên iOS cần quyền thông báo và PWA cài trên Màn hình chính. Nếu làm thì để người dùng chủ động bật; không thêm server/push chỉ để có số badge, không hứa cập nhật nền khi app không chạy.
 
 ## Bản 1.4.0 — 2026-11-26
 

@@ -790,7 +790,7 @@ async function importJSON(file) {
           : null
         : fromSwiftJSON(raw);
       if (!next) throw Error("Phiên bản backup không hỗ trợ.");
-      for (const p of next.products || []) delete p.imageId;
+      for (const p of next.products || []) {delete p.imageId; delete p.imageIds;}
     }
     next.settings.recognized = {};
     validate(next);

@@ -510,8 +510,8 @@ export function createEditors({ getState, commit, notify, confirm }) {
             select(
               "method",
               "Thanh toán dự kiến",
-              r.method || ACCOUNTS[0],
-              ACCOUNTS,
+              r.method || state.settings.defaultMethod || ACCOUNTS[0],
+              state.settings.paymentMethods?.map(m => [m.id,m.name]) || ACCOUNTS,
             ),
         ) +
         section(
@@ -587,10 +587,10 @@ export function createEditors({ getState, commit, notify, confirm }) {
           select(
             "account",
             kind === "Chuyển nội bộ" ? "Từ tài khoản" : "Tài khoản",
-            r.account || order?.method || ACCOUNTS[0],
-            ACCOUNTS,
+            r.account || order?.method || state.settings.defaultMethod || ACCOUNTS[0],
+            state.settings.paymentMethods?.map(m => [m.id,m.name]) || ACCOUNTS,
           ) +
-          `<div data-cash-destination>${select("destination", "Đến tài khoản", r.destination || ACCOUNTS[1], ACCOUNTS)}</div>` +
+          `<div data-cash-destination>${select("destination", "Đến tài khoản", r.destination || ACCOUNTS[1], state.settings.paymentMethods?.map(m => [m.id,m.name]) || ACCOUNTS)}</div>` +
           select(
             "currency",
             "Tiền giao dịch",
@@ -683,6 +683,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
         size = valueOf(form, "size").trim();
       if (!modelName) throw Error("Nhập tên mẫu sản phẩm.");
       const item = {
+        ...record,
         id,
         modelName,
         color,
@@ -691,6 +692,10 @@ export function createEditors({ getState, commit, notify, confirm }) {
         sku: valueOf(form, "sku").trim(),
         ...(context.imageId ? { imageId: context.imageId } : {}),
       };
+      if (context.imageId !== record?.imageId) {
+        delete item.imageIds;
+        if (!context.imageId) delete item.imageId;
+      }
       return {
         next: saveProduct(state, item),
         assets: context.asset ? [context.asset] : [],
@@ -757,6 +762,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
         },
       );
       const item = {
+        ...record,
         id,
         date: entryDate(valueOf(form, "date"), record?.date),
         customer: valueOf(form, "customer").trim(),

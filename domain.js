@@ -420,6 +420,48 @@ export function validateForSave(s) {
   return validate(s);
 }
 /** Validate schema-1 ledgers with indexed joins and timestamp-batched stock/cash events. */
+function validateMaterials(s, orders) {
+  const lots = s.materialLots ?? [], uses = s.materialUses ?? [];
+  must(Array.isArray(lots) && Array.isArray(uses), "Vật tư không hợp lệ.");
+  unique(lots, "Lô vật tư");
+  unique(uses, "Phiếu dùng vật tư");
+  const stock = new Map();
+  const isDay = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    new Date(value + "T00:00:00Z").toJSON()?.startsWith(value);
+  for (const l of lots) {
+    must(["light","plus"].includes(l.materialId) && isDay(l.date) && integer(l.qty) && positive(l.total),
+      "Lô vật tư sai ngày, số lượng hoặc giá mua.");
+    stock.set(l.id, {lot:l,left:l.qty});
+  }
+  const shipped = new Set();
+  for (const u of uses) {
+    must(isDay(u.date) && Array.isArray(u.allocations) && u.allocations.length > 0, "Phiếu dùng vật tư không hợp lệ.");
+    if (u.orderId) {
+      const order = orders.get(u.orderId);
+      must(order && !shipped.has(u.orderId) && ["Đã gửi","Hoàn tất"].includes(order.fulfillment) && order.shippedAt === u.date,
+        "Vật tư của một đơn chỉ được ghi khi xác nhận gửi và chỉ ghi một lần.");
+      must(u.allocations.reduce((n,a)=>n+a.qty,0) === order.materialQuantity, "Số bì không khớp đơn bán.");
+      const allocated = sum(u.allocations.map(a => mul(a.qty,a.unitCost)));
+      must(same(add(order.otherShipping || "0",allocated),order.shippingCost), "Chi phí vật tư không khớp đơn bán.");
+      shipped.add(u.orderId);
+    }
+    for (const a of u.allocations) {
+      const entry = stock.get(a.lotId);
+      must(entry && entry.lot.materialId === a.materialId && entry.lot.date <= u.date &&
+        integer(a.qty) && entry.left >= a.qty && same(a.unitCost,div(entry.lot.total,entry.lot.qty)),
+        "Vật tư thiếu tồn, sai ngày hoặc sai giá vốn.");
+      entry.left -= a.qty;
+    }
+  }
+  for (const o of orders.values()) {
+    if (o.shippedAt !== undefined) must(isDay(o.shippedAt), "Ngày gửi không hợp lệ.");
+    const tracksMaterials = o.materialQuantity > 0 && ["Letter Pack Light","Letter Pack Plus"].includes(o.shippingMethod);
+    if (tracksMaterials && ["Đã gửi","Hoàn tất"].includes(o.fulfillment)) {
+      must(shipped.has(o.id), "Xác nhận gửi tại giao diện Đơn bán để trừ vật tư.");
+    }
+  }
+}
+
 export function validate(input) {
   const s = input;
   must(s && s.schemaVersion === 1, "Chỉ hỗ trợ dữ liệu schema phiên bản 1.");
@@ -452,6 +494,11 @@ export function validate(input) {
         p[k] === undefined || (typeof p[k] === "string" && p[k].length <= 200),
         "Tên mẫu/màu/kích cỡ không hợp lệ.",
       );
+    if (p.imageIds !== undefined)
+      must(Array.isArray(p.imageIds) && p.imageIds.length >= 1 && p.imageIds.length <= 4 &&
+        p.imageId === p.imageIds[0] && new Set(p.imageIds).size === p.imageIds.length &&
+        p.imageIds.every(id => typeof id === "string" && /^[a-z0-9-]{1,80}$/.test(id)),
+        "Danh sách ảnh không hợp lệ.");
     must(
       p.imageId === undefined ||
         (typeof p.imageId === "string" && /^[a-z0-9-]{1,80}$/.test(p.imageId)),
@@ -459,6 +506,13 @@ export function validate(input) {
     );
   }
   const settings = s.settings;
+  const methods = settings?.paymentMethods;
+  const accountIDs = new Set(methods?.map(m => m.id) || ACCOUNTS);
+  if (methods) {
+    unique(methods, "Phương thức thanh toán");
+    must(methods.every(m => typeof m.name === "string" && m.name.trim() && typeof m.details === "string"), "Phương thức thanh toán không hợp lệ.");
+    must(methods.some(m => m.id === settings.defaultMethod && !m.hidden), "Chọn phương thức thanh toán mặc định.");
+  }
   must(
     settings && settings.recognized && typeof settings.recognized === "object",
     "Thiếu cài đặt.",
@@ -481,6 +535,7 @@ export function validate(input) {
   const products = new Set(s.products.map((p) => p.id)),
     lots = new Map(s.lots.map((l) => [l.id, l])),
     orders = new Map(s.orders.map((o) => [o.id, o]));
+  validateMaterials(s, orders);
   const byPurchase = new Map(),
     saleLines = new Map(),
     refundCounts = new Map(),
@@ -556,7 +611,7 @@ export function validate(input) {
         ) &&
         positive(o.shippingCost, true) &&
         positive(o.shippingCharged, true) &&
-        ACCOUNTS.includes(o.method),
+        accountIDs.has(o.method),
       "Đơn bán không hợp lệ.",
     );
     must(
@@ -626,14 +681,14 @@ export function validate(input) {
     must(
       positive(c.amount) &&
         positive(c.fx) &&
-        ACCOUNTS.includes(c.account) &&
+        accountIDs.has(c.account) &&
         ["JPY", "VND"].includes(c.currency),
       "Dòng tiền không hợp lệ.",
     );
     if (c.kind === "Chuyển nội bộ")
       must(
         c.orderID == null &&
-          ACCOUNTS.includes(c.destination) &&
+          accountIDs.has(c.destination) &&
           c.destination !== c.account,
         "Chọn hai tài khoản khác nhau cho chuyển nội bộ.",
       );

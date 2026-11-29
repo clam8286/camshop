@@ -5,6 +5,7 @@ import {unseal} from './vault.js';
  */
 const DATABASE = 'CamShopPWA-local-v1:' + new URL('./', import.meta.url).pathname;
 const TABLE = 'snapshots';
+const prior = state => state.undo || (state.previous ? [state.previous] : []);
 const KEY = 'ledger';
 
 export class StorageError extends Error {
@@ -152,7 +153,9 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
               if(!/^[a-z0-9-]{1,80}$/.test(asset.id)||!(asset.blob instanceof Blob)||asset.blob.type!=='image/jpeg'||asset.blob.size>2000000)throw new StorageError('PHOTO_FORMAT','Ảnh lưu không hợp lệ.');
               images.put(asset.blob,asset.id);
             }
-            const refs=new Set([...(next.ledger?.products||[]),...(next.previous?.ledger?.products||[])].map(p=>p.imageId).filter(Boolean));
+            const refs = new Set([next.ledger, ...prior(next).map(item => item.ledger)]
+              .flatMap(ledger => ledger?.products || [])
+              .flatMap(p => p.imageIds || (p.imageId ? [p.imageId] : [])));
             for(const id of refs){const req=images.get(id);req.onsuccess=()=>{if(!(req.result instanceof Blob)){failure=new StorageError('PHOTO_MISSING','Thiếu ảnh trong bản sao lưu. Sổ chưa được thay thế.');tx.abort();}};}
             // Retain photos used by the current and one-step undo snapshots.
             const cursor=images.openKeyCursor();cursor.onsuccess=()=>{const c=cursor.result;if(!c)return;if(!refs.has(c.key))images.delete(c.key);c.continue();};
@@ -174,7 +177,7 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
   return {
     async readBackup(){return readInternal();},
     async loadStore() { return publicState(await readInternal()); },
-    async saveStore(ledger, expectedRevision, assets=[]) {
+    async saveStore(ledger, expectedRevision, assets=[], label="Đã lưu") {
       checkedLedger(ledger);
       // Detach caller-owned arrays before the first asynchronous operation.
       // This prevents a form mutation during an IndexedDB open from altering
@@ -185,8 +188,12 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
       return write(state => {
         checkRevision(state, expectedRevision);
         if(state.ledger?.encrypted)throw new StorageError('MIGRATION_REQUIRED','Chuyển dữ liệu mã hóa cũ trước khi lưu.');
+        const undo = state.ledger ? [
+          {ledger:state.ledger, revision:state.revision, savedAt:state.savedAt, label}, ...prior(state)
+        ].slice(0,3) : [];
         return {
           ...state,
+          undo,
           ledger: snapshot,
           revision: state.revision + 1,
           previous: state.ledger === null ? null : {ledger: state.ledger, revision: state.revision, savedAt: state.savedAt},
@@ -196,14 +203,18 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
       }, 'save', assets);
     },
     async getPrevious() { return (await readInternal()).previous || null; },
-    async restoreStore(expectedRevision) {
+    async getHistory() { return prior(await readInternal()); },
+    async restoreStore(expectedRevision, index = 0) {
       return write(state => {
         checkRevision(state, expectedRevision);
-        if (!state.previous) throw new StorageError('NO_PREVIOUS', 'Chưa có bản trước để hoàn tác.');
-        checkedLedger(state.previous.ledger);
+        const versions = prior(state);
+        const target = versions[index];
+        if (!target) throw new StorageError('NO_PREVIOUS', 'Chưa có bản trước để hoàn tác.');
+        checkedLedger(target.ledger);
         return {
           ...state,
-          ledger: state.previous.ledger,
+          ledger: target.ledger,
+          undo: [ {ledger:state.ledger,revision:state.revision,savedAt:state.savedAt,label:"Trước lần khôi phục"}, ...versions.filter((_, i) => i !== index) ].slice(0,3),
           revision: state.revision + 1,
           previous: {ledger: state.ledger, revision: state.revision, savedAt: state.savedAt},
           savedAt: new Date().toISOString(),
@@ -227,7 +238,7 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
       const ledger=old.ledger?.encrypted?await unseal(old.ledger):old.ledger;
       const previous=old.previous?{...old.previous,ledger:old.previous.ledger?.encrypted?await unseal(old.previous.ledger):old.previous.ledger}:null;
       if(ledger)validate(ledger);if(previous?.ledger)validate(previous.ledger);
-      return write(current=>{checkRevision(current,old.revision);if(JSON.stringify(current)!==JSON.stringify(old))throw new StorageError('STALE_REVISION','Sổ vừa đổi. Tải lại rồi chuyển dữ liệu.');return {...old,ledger,previous,revision:old.revision+1,savedAt:new Date().toISOString()};},'migration');
+      return write(current=>{checkRevision(current,old.revision);if(JSON.stringify(current)!==JSON.stringify(old))throw new StorageError('STALE_REVISION','Sổ vừa đổi. Tải lại rồi chuyển dữ liệu.');return {...old,ledger,previous,undo:previous?[previous]:[],revision:old.revision+1,savedAt:new Date().toISOString()};},'migration');
     },
     close() {
       database?.close();
@@ -240,9 +251,10 @@ export function createStore({name = DATABASE, indexedDBFactory = globalThis.inde
 const store = createStore();
 function checkPlain(value){if(value.ledger?.encrypted)throw new StorageError('MIGRATION_REQUIRED','Nhập mật khẩu cũ một lần để chuyển dữ liệu.');return value;}
 export const loadStore = async () => checkPlain(await store.loadStore());
-export const saveStore = (ledger,revision,assets=[]) => store.saveStore(ledger,revision,assets);
+export const saveStore = (ledger,revision,assets=[],label) => store.saveStore(ledger,revision,assets,label);
+export const getHistory = () => store.getHistory();
 export const getPrevious = () => store.getPrevious();
-export const restoreStore = revision => store.restoreStore(revision);
+export const restoreStore = (revision,index) => store.restoreStore(revision,index);
 export const setBackupAt = (timestamp,revision,full=false) => store.setBackupAt(timestamp,revision,full);
 export const getImage = id => store.getImage(id);
 export const migrateStore = validate => store.migrateStore(validate);
