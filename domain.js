@@ -425,11 +425,21 @@ function validateMaterials(s, orders) {
   must(Array.isArray(lots) && Array.isArray(uses), "Vật tư không hợp lệ.");
   unique(lots, "Lô vật tư");
   unique(uses, "Phiếu dùng vật tư");
+  const custom = s.customMaterials ?? [];
+  must(Array.isArray(custom), "Danh mục vật tư không hợp lệ.");
+  unique(custom, "Loại vật tư");
+  const materialIds = new Set(["light","plus"]);
+  for (const item of custom) {
+    must(!materialIds.has(item.id) && typeof item.name === "string" && item.name.trim() &&
+      item.name.length <= 100 && typeof item.unit === "string" && item.unit.trim() && item.unit.length <= 20 &&
+      Number.isSafeInteger(item.low) && item.low >= 0, "Loại vật tư không hợp lệ.");
+    materialIds.add(item.id);
+  }
   const stock = new Map();
   const isDay = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     new Date(value + "T00:00:00Z").toJSON()?.startsWith(value);
   for (const l of lots) {
-    must(["light","plus"].includes(l.materialId) && isDay(l.date) && integer(l.qty) && positive(l.total),
+    must(materialIds.has(l.materialId) && isDay(l.date) && integer(l.qty) && positive(l.total),
       "Lô vật tư sai ngày, số lượng hoặc giá mua.");
     stock.set(l.id, {lot:l,left:l.qty});
   }
@@ -823,6 +833,15 @@ export function saveOrder(s, raw) {
     o.id,
     (n) => {
       const existing = n.orders.find((x) => x.id === o.id);
+      const archived = new Set(n.products.filter(p => p.archived).map(p => p.id));
+      if (archived.size) {
+        const archivedLots = new Set(n.lots.filter(l => archived.has(l.productID)).map(l => l.id));
+        for (const line of o.lines) {
+          if (!archivedLots.has(line.lotID)) continue;
+          const previous = existing?.lines.find(l => l.lotID === line.lotID);
+          must(previous && line.quantity <= previous.quantity, "Khôi phục sản phẩm trước khi bán thêm.");
+        }
+      }
       if (
         existing &&
         (n.cash.some((c) => c.orderID === o.id) ||
@@ -918,6 +937,7 @@ export function resetLedger(s, keepingCatalog = false) {
   if (keepingCatalog) {
     n.products = clone(s.products);
     n.settings = clone(s.settings);
+    if (s.customMaterials) n.customMaterials = clone(s.customMaterials);
   }
   audit(
     n,

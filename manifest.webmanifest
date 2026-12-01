@@ -12,25 +12,25 @@
   "theme_color": "#bd431b",
   "icons": [
     {
-      "src": "./icons/icon-192.png",
+      "src": "./icons/mascot/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/icon-512.png",
+      "src": "./icons/mascot/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/apple-touch-icon.png",
+      "src": "./icons/mascot/apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/icon-maskable.png",
+      "src": "./icons/mascot/icon-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

@@ -60,8 +60,9 @@ export function project(ledger, images = new Map(), modifiedAt = null) {
       lastFX:settings.importDefaults?.fx || settings.viewFX || '160',
       importCurrency:settings.importDefaults?.currency || 'VND'},
     materials:[
-      {id:'light', name:'Letter Pack Light', label:'Bì xanh', reference:settings.light, low:10},
-      {id:'plus', name:'Letter Pack Plus', label:'Bì đỏ', reference:settings.plus, low:10},
+      {id:'light', unit:'bì', name:'Letter Pack Light', label:'Bì xanh', reference:settings.light, low:10},
+      {id:'plus', unit:'bì', name:'Letter Pack Plus', label:'Bì đỏ', reference:settings.plus, low:10},
+      ...(ledger.customMaterials || []),
     ],
     materialLots:ledger.materialLots || [], materialUses:ledger.materialUses || [],
     products:ledger.products.map(p => ({
@@ -106,7 +107,7 @@ export async function applyView(base, next, resolveImages, label) {
     const ids = await resolveImages(p.images, assets);
     const record = {...original, id:p.id, name:p.name, sku:p.sku, size:p.size,
       color:p.color, category:p.category, subcategory:p.subcategory,
-      detail:p.detail, suggestedPrice:p.price};
+      detail:p.detail, archived:p.archived===true, suggestedPrice:p.price};
     delete record.imageId;
     delete record.imageIds;
     if (ids.length) {
@@ -120,6 +121,7 @@ export async function applyView(base, next, resolveImages, label) {
     ledger.settings[key] = next.settings[key];
   }
   ledger.settings.viewFX = next.settings.fx;
+  ledger.customMaterials = next.materials.filter(m => !['light','plus'].includes(m.id));
   ledger.materialLots = next.materialLots;
   ledger.materialUses = next.materialUses;
   ledger.purchases = appendNew(ledger.purchases, next.purchases, p => {

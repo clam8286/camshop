@@ -2,6 +2,23 @@
 
 CamShop quản lý bán quần áo tại Nhật bằng tiếng Việt trên iPhone và Mac. GitHub Pages phục vụ giao diện. IndexedDB của từng trình duyệt giữ sổ và ảnh. Dùng ZIP để chuyển giữa thiết bị.
 
+## Bản 1.5.2 — mã local để tự kiểm thử
+
+- Kho hàng → Hàng bán mở ở Còn hàng. Có bộ đếm theo trạng thái, bộ lọc Nhóm → Loại → Size và mục Đã lưu trữ. Lưu trữ ẩn mẫu khỏi bộ chọn tạo đơn, giữ tồn, ảnh và chứng từ. Mở Đã lưu trữ để khôi phục.
+- Tạo đơn bán: bộ chọn có lọc Nhóm → Loại → Size, mặc định chỉ hiện hàng còn tồn. Tìm không dấu bằng nhiều từ, ví dụ tên và SKU.
+- Kho hàng → Vật tư đóng gói → Thêm loại vật tư. Đặt tên, đơn vị và ngưỡng báo sắp hết. Có thể nhập lô và ghi dùng ngoài đơn. Loại tự thêm chưa có giao dịch có thể xóa. Trừ vật tư tự động khi gửi vẫn dành cho Letter Pack Light/Plus.
+- Cài đặt → Tiếng Việt / 日本語. Đợt đầu dịch điều hướng và các nhãn, nút, trạng thái chính của Kho hàng và Đơn bán. Một số mô tả, thông báo và màn nâng cao vẫn dùng tiếng Việt. Dữ liệu nhập giữ nguyên.
+
+## Bản 1.5.1 — mã local để tự kiểm thử
+
+- Chế độ tối: cập nhật màu thông báo, nút Hoàn tác, ô chọn tháng và ô có lương. Căn ngày đầu tháng theo đúng thứ trong tuần.
+- Tiền & lương: Dòng tiền lọc theo khoảng ngày, tài khoản và loại giao dịch. Lương lọc theo khoảng ngày. CSV lấy các dòng phù hợp hoặc tháng đang xem trong Lịch lương. Các thẻ tổng hợp giữ kỳ ghi trên nhãn.
+- Đơn bán: bố trí lại bộ lọc theo lưới tự xuống hàng.
+- Màn hình chính: dùng mascot quả cam cầm túi hồng cho Apple Touch Icon và các ảnh trong manifest.
+- Cài đặt → Sao lưu & chuyển sổ → Lưu ZIP vào Google Drive: tạo ZIP đầy đủ. Chọn Drive trong bảng chia sẻ nếu có, hoặc tải ZIP xuống rồi tải lên Drive thủ công.
+
+Chạy bản local từ thư mục CamShopPWA bằng `python3 -m http.server 8765 --bind 127.0.0.1 --directory dist` và mở http://127.0.0.1:8765/. Sổ local dùng riêng theo địa chỉ trình duyệt.
+
 ## Bản 1.5
 
 - Tổng quan sáng/tối có biểu đồ doanh thu, lợi nhuận và tổng vốn nhập. Tổng vốn nhập cộng quần áo sau phí và vật tư. Lợi nhuận trừ giá vốn hàng bán, giá giao/đóng gói và xét hoàn hàng.

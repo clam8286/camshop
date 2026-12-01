@@ -356,7 +356,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
               ?.filter((l) => l.lotID === lot.id)
               .reduce((n, l) => n + l.quantity, 0) || 0,
           count = available(state, lot.id) + held;
-        if (count <= 0 && line.lotID !== lot.id) return "";
+        if ((count <= 0 || p?.archived) && line.lotID !== lot.id && !held) return "";
         return `<button type="button" class="lot-choice ${line.lotID === lot.id ? "selected" : ""}" data-action="choose-lot" data-lot="${escapeHTML(lot.id)}" data-search="${escapeHTML((p?.name + " " + p?.sku).toLocaleLowerCase("vi"))}">${photoMarkup(p)}<strong>${escapeHTML(p?.name)}</strong><small>${escapeHTML(p?.sku)} · lô ${shortID(lot.id)} · còn ${count}</small></button>`;
       })
       .join("")}</div></details>`;
@@ -364,7 +364,11 @@ export function createEditors({ getState, commit, notify, confirm }) {
   function orderLine(state, line = {}, original = null) {
     const options = [
       ["", "Chọn lô nhập"],
-      ...state.lots.map((lot) => {
+      ...state.lots.filter(lot =>
+        lot.id === line.lotID ||
+        original?.lines.some(l => l.lotID === lot.id) ||
+        !state.products.find(p => p.id === lot.productID)?.archived
+      ).map((lot) => {
         const held =
           original?.lines
             ?.filter((l) => l.lotID === lot.id)
