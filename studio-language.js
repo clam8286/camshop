@@ -1,5 +1,6 @@
 const preferencesKey = 'camshop-language';
 const japanese = {
+  'Đã thu đủ':'全額入金済み','Bộ lọc':'絞り込み','Bỏ bộ lọc':'絞り込みを解除','sản phẩm phù hợp':'件の商品',
   'Tổng quan':'概要','Kho hàng':'在庫管理','Đơn bán':'受注管理','Khách hàng':'顧客',
   'Tiền & lương':'入出金・給与','Báo cáo':'レポート','Cài đặt':'設定','Cài đặt & dữ liệu':'設定・データ',
   'Hướng dẫn sử dụng':'使い方','Tìm kiếm nhanh':'クイック検索','Tìm kiếm chung':'全体検索',

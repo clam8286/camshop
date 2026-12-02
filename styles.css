@@ -41,3 +41,9 @@ dialog form,dialog section,dialog .dialog-body{min-width:0;max-width:100%}.form-
  .row-title,.detail-meta dd{color:#f8edf3}.secondary:hover,.lot-choice.selected{background:#492e3a}.chart-axis-label{fill:#d6bacb}.chart-gridline{stroke:#4b3545}.chart-zero{stroke:#b58ba4}.month-summary .revenue strong{color:#ffb28d}.month-summary .profit strong{color:#f6a3c3}.month-summary .imports strong{color:#d8b7eb}
  #backup-banner,#global-banner,.warning-box{background:#46302c;color:#ffcfad;border-color:#795344}.pill.blue,.pill.orange{background:#583b30;color:#ffd7b5}.pill.green,.connection{background:#254837;color:#c5f1d4}.pill.red,.danger,.error{background:#552735;color:#ffbfcb;border-color:#8a465e}.product-photo{background:#493342;border-color:#69475e}.progress,.chart-scroll{background:transparent}.error-page{background:#30232f;border-color:#815163}
 }
+
+@media (prefers-color-scheme: dark) {
+  #toast { background: #3b2d41; color: #fff4fb; border: 1px solid #866589; }
+  #toast .toast-undo { color: #ffd4b7; border-color: #ffd4b7; }
+  #toast .toast-undo:focus-visible { outline: 2px solid #ffd4b7; outline-offset: 3px; }
+}

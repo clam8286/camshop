@@ -1,8 +1,16 @@
-# CamShop 1.5.0
+# CamShop 1.5.3
 
 CamShop quản lý bán quần áo tại Nhật bằng tiếng Việt trên iPhone và Mac. GitHub Pages phục vụ giao diện. IndexedDB của từng trình duyệt giữ sổ và ảnh. Dùng ZIP để chuyển giữa thiết bị.
 
-## Bản 1.5.2 — mã local để tự kiểm thử
+## Bản 1.5.3
+
+- Xác nhận đơn với tùy chọn Đã thu đủ để lưu đơn và một khoản thu JPY cùng lúc. Mặc định là chưa thu.
+- Chọn sản phẩm có bộ đếm kết quả, bộ lọc thu gọn và nút × để bỏ từng điều kiện.
+- Ngày ghi nhận và ngày gửi lấy theo giờ Nhật khi thao tác. Tổng quan tự cập nhật sau khi sang ngày mới.
+- Đơn bán mặc định sắp theo thứ tự thêm mới nhất, kể cả khi nhập lùi ngày bán.
+- Thông báo chế độ tối dùng nền tím đậm, chữ trắng ngà và nút Hoàn tác màu cam sáng.
+
+## Bản 1.5.2
 
 - Kho hàng → Hàng bán mở ở Còn hàng. Có bộ đếm theo trạng thái, bộ lọc Nhóm → Loại → Size và mục Đã lưu trữ. Lưu trữ ẩn mẫu khỏi bộ chọn tạo đơn, giữ tồn, ảnh và chứng từ. Mở Đã lưu trữ để khôi phục.
 - Tạo đơn bán: bộ chọn có lọc Nhóm → Loại → Size, mặc định chỉ hiện hàng còn tồn. Tìm không dấu bằng nhiều từ, ví dụ tên và SKU.
