@@ -1,6 +1,14 @@
-# CamShop 1.5.3
+# CamShop 1.5.4
 
 CamShop quản lý bán quần áo tại Nhật bằng tiếng Việt trên iPhone và Mac. GitHub Pages phục vụ giao diện. IndexedDB của từng trình duyệt giữ sổ và ảnh. Dùng ZIP để chuyển giữa thiết bị.
+
+## Bản 1.5.4
+
+- Thu tiền bằng JPY lưu tỷ giá 1. Thu bằng VND hiện số quy đổi trước khi lưu và chặn thu vượt số còn phải thu.
+- Tạo đơn → Xem lại có thể chọn Đã thu đủ, Đã gửi hoặc cả hai. Đơn, khoản thu và vật tư gửi được lưu cùng lần xác nhận.
+- Khi gửi thiếu tracking, có lựa chọn bổ sung mã sau và bộ lọc Đã gửi chưa có mã.
+- Kho hàng → Hàng bán → Sửa nhanh sản phẩm cho phép sửa nhóm, loại và size theo nhiều dòng.
+- Link trang chính có tham số như fbclid dùng được bản offline đã lưu.
 
 ## Bản 1.5.3
 

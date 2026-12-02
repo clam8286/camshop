@@ -119,7 +119,7 @@ function stockCardAction(p) {
   if(p.archived) return btn('Khôi phục','archive-toggle','small',id);
   return stock(state,p.id)>0?btn('Bán','sell','small soft',id):btn('Nhập thêm','repeat-product','small',id);
 }
-function stockView(){const {rows,counts}=stockTab==='products'?stockSummary():{rows:[]},all=state.products.filter(activeProduct),m=metrics(state);return heading('Kho hàng','Quản lý hàng bán, vật tư và phiếu nhập.',btn(icon('plus')+' Thêm sản phẩm','new-product')+btn(icon('down')+' Nhập hàng','new-purchase','primary'))+
+function stockView(){const {rows,counts}=stockTab==='products'?stockSummary():{rows:[]},all=state.products.filter(activeProduct),m=metrics(state);return heading('Kho hàng','Quản lý hàng bán, vật tư và phiếu nhập.',btn(icon('plus')+' Thêm sản phẩm','new-product')+(stockTab==='products'?btn('Sửa nhanh sản phẩm','quick-products'):'')+btn(icon('down')+' Nhập hàng','new-purchase','primary'))+
  `<div class="metrics">${metric('Mẫu sản phẩm',String(all.length),'Danh mục màu và kích cỡ','box')}${metric('Giá trị tồn quần áo',yen(m.stockValue),'Giá vốn của hàng còn trong kho','wallet')}${metric('Sắp hết / hết hàng',`${all.filter(p=>stock(state,p.id)===1).length} / ${all.filter(p=>stock(state,p.id)===0).length}`,'Cảnh báo còn 1 chiếc / tồn 0','bell')}${metric('Giá trị tồn vật tư',yen(m.materialValue),'Bì xanh, bì đỏ · theo giá thực mua','mail')}</div><div class="tabs">${[['products','Hàng bán'],['materials','Vật tư đóng gói'],['purchases','Phiếu nhập']].map(([id,t])=>`<button class="tab ${stockTab===id?'active':''}" data-stock-tab="${e(id)}">${tr(t)}</button>`).join('')}</div>${stockTab==='materials'?materialsView():stockTab==='purchases'?purchasesView():`<div class="tabs stock-quick" role="group"><span class="sr-only">${tr('Lọc tồn kho')}</span>${stockFilters.map(([id,label])=>
   `<button class="tab ${stockFilter===id?'active':''}" aria-pressed="${stockFilter===id}" data-stock-quick="${id}">${tr(label)} <strong>${counts.get(id)}</strong></button>`).join('')}</div>
   <div class="toolbar"><div class="filters">${searchBox('Tìm tên, SKU, màu hoặc size…')}${stockFilterOptions()}</div><div class="filters"><select class="select" id="sort" aria-label="${tr('Sắp xếp')}"><option value="name" ${sort==='name'?'selected':''}>${tr('Theo tên')}</option><option value="qty" ${sort==='qty'?'selected':''}>${tr('Tồn ít trước')}</option><option value="value" ${sort==='value'?'selected':''}>${tr('Giá trị cao trước')}</option></select>${btn(icon(stockLayout==='grid'?'list':'grid'),'layout','',`aria-label="${tr('Đổi lưới / danh sách')}"`)}</div></div>${rows.length?stockLayout==='grid'?`<div class="product-grid">${rows.slice((page-1)*12,page*12).map(p=>`<article class="panel product-card ${stock(state,p.id)===0?'out-row':stock(state,p.id)===1?'low-row':''}"><div class="top-badge">${stockBadge(p)}</div><button class="product-photo" data-action="product-detail" data-id="${e(p.id)}">${picture(p)}</button><div class="card-body"><small>${e(p.category)}</small><h3><button class="row-title" data-action="product-detail" data-id="${e(p.id)}">${e(p.name)}</button></h3><small>${e(p.color)} · Size ${e(p.size)} <span class="sku">${e(p.sku)}</span></small><div class="card-bottom"><span class="product-price">${yen(p.price)}</span>${stockCardAction(p)}</div></div></article>`).join('')}</div>`:`<section class="panel"><div class="table-scroll"><table><thead><tr><th>${tr('Sản phẩm')}</th><th>${tr('Nhóm')}</th><th>${tr('Giá bán gợi ý')}</th><th>${tr('Số tồn')}</th><th>${tr('Giá trị vốn tồn')}</th><th></th></tr></thead><tbody>${rows.slice((page-1)*12,page*12).map(p=>`<tr class="${stock(state,p.id)===0?'out-row':stock(state,p.id)===1?'low-row':''}"><td><div class="list-product">${picture(p)}<button class="row-title" data-action="product-detail" data-id="${e(p.id)}">${e(p.name)}<span class="secondary">${e(p.sku)} · ${e(p.color)} / ${e(p.size)}</span></button></div></td><td>${e(p.category)}</td><td>${yen(p.price)}</td><td>${stockBadge(p)}</td><td>${yen(stockCost(state,p.id))}</td><td>${stockCardAction(p)}</td></tr>`).join('')}</tbody></table></div></section>`:empty('Chưa có sản phẩm phù hợp','Thử đổi bộ lọc hoặc tạo một sản phẩm mới.')}<div class="panel-foot"><span>${rows.length} sản phẩm · ${'12 mẫu / trang'}</span><div class="actions">${btn('←','prev','small',page===1?'disabled':'')}${page}${btn('→','next','small',page*12>=rows.length?'disabled':'')}</div></div>`}`;}
@@ -145,11 +145,11 @@ function ordersView(){const m=metrics(state,'month'), {from,to,dateField,sort}=o
  const rows=[...state.orders].reverse().filter(o=>{
   const date=o[dateField];
   const matchesDate=(!from&&!to)||Boolean(date&&(!from||date>=from)&&(!to||date<=to));
-  const matchesStatus=orderFilter==='all'||orderFilter==='unpaid'&&cmp(balance(state,o),0)>0||orderFilter==='payout'&&cmp(balance(state,o),0)<0||orderFilter===o.status;
+  const matchesStatus=orderFilter==='all'||orderFilter==='unpaid'&&cmp(balance(state,o),0)>0||orderFilter==='payout'&&cmp(balance(state,o),0)<0||(orderFilter==='missing-tracking'&&['shipped','complete'].includes(o.status)&&!o.tracking.trim())||orderFilter===o.status;
   return matchesDate&&matchesStatus&&(o.customerName+' '+o.no+' '+o.tracking).toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'));
  });
  if(sort==='old')rows.reverse();
- if(sort==='az'||sort==='za')rows.sort((a,b)=>(sort==='az'?1:-1)*a.customerName.localeCompare(b.customerName,'vi',{sensitivity:'base'}));return heading('Đơn bán','Mỗi đơn một nơi: tiền về, hàng đi và lời nhắn cho khách.',btn(icon('plus')+' Tạo đơn mới','new-order','primary'))+`<div class="metrics">${metric('Tổng đơn',String(state.orders.length),'Toàn bộ sổ','bag')}${metric('Chờ gửi',String(m.pending),'Chọn bì và thêm tracking','mail')}${metric('Chưa thu đủ',String(state.orders.filter(o=>cmp(balance(state,o),0)>0).length),'Thu từng lần, không cộng trùng doanh thu','clock')}${metric('Doanh thu tháng',yen(m.revenue),'Sau hoàn hàng','chart')}</div><div class="toolbar"><div class="tabs">${[['all','Tất cả'],['pending','Chờ gửi'],['shipped','Đã gửi'],['complete','Hoàn tất'],['unpaid','Chưa thu đủ'],['payout','Cần hoàn tiền']].map(([id,t])=>`<button class="tab ${orderFilter===id?'active':''}" data-order-filter="${e(id)}">${tr(t)}</button>`).join('')}</div>${searchBox('Tìm khách, mã đơn, tracking…')}</div>${orderControls()}<section class="panel">${orderTable(rows.slice((page-1)*10,page*10))}<div class="panel-foot"><span>${rows.length} đơn · Trang ${page}</span><div class="actions">${btn('← Trước','prev','small',page===1?'disabled':'')}${btn('Sau →','next','small',page*10>=rows.length?'disabled':'')}</div></div></section>`;}
+ if(sort==='az'||sort==='za')rows.sort((a,b)=>(sort==='az'?1:-1)*a.customerName.localeCompare(b.customerName,'vi',{sensitivity:'base'}));return heading('Đơn bán','Mỗi đơn một nơi: tiền về, hàng đi và lời nhắn cho khách.',btn(icon('plus')+' Tạo đơn mới','new-order','primary'))+`<div class="metrics">${metric('Tổng đơn',String(state.orders.length),'Toàn bộ sổ','bag')}${metric('Chờ gửi',String(m.pending),'Chọn bì và thêm tracking','mail')}${metric('Chưa thu đủ',String(state.orders.filter(o=>cmp(balance(state,o),0)>0).length),'Thu từng lần, không cộng trùng doanh thu','clock')}${metric('Doanh thu tháng',yen(m.revenue),'Sau hoàn hàng','chart')}</div><div class="toolbar"><div class="tabs">${[['all','Tất cả'],['pending','Chờ gửi'],['shipped','Đã gửi'],['complete','Hoàn tất'],['unpaid','Chưa thu đủ'],['payout','Cần hoàn tiền'],['missing-tracking','Đã gửi chưa có mã']].map(([id,t])=>`<button class="tab ${orderFilter===id?'active':''}" data-order-filter="${e(id)}">${tr(t)}</button>`).join('')}</div>${searchBox('Tìm khách, mã đơn, tracking…')}</div>${orderControls()}<section class="panel">${orderTable(rows.slice((page-1)*10,page*10))}<div class="panel-foot"><span>${rows.length} đơn · Trang ${page}</span><div class="actions">${btn('← Trước','prev','small',page===1?'disabled':'')}${btn('Sau →','next','small',page*10>=rows.length?'disabled':'')}</div></div></section>`;}
 function customerRows(){const names=[...new Set(state.orders.map(o=>o.customerName))];return names.map(name=>{const orders=state.orders.filter(o=>o.customerName===name);return {name,orders,total:sum(orders.map(o=>due(state,o))),paid:sum(orders.map(o=>paid(state,o))),debt:sum(orders.map(o=>cmp(balance(state,o),0)>0?balance(state,o):0))};}).sort((a,b)=>cmp(b.total,a.total));}
 function customersView(){const rows=customerRows().filter(c=>c.name.toLowerCase().includes(query.toLowerCase()));return heading('Khách hàng','Nhớ người đã ghé, chăm người quay lại.',btn('Tạo đơn cho khách','new-order','primary'))+`<div class="toolbar">${searchBox('Tìm khách quen…')}<small>${rows.length} khách · Từ lịch sử đơn</small></div><div class="customer-grid">${rows.map(c=>`<article class="panel customer-card"><div class="customer-top"><div class="initial">${c.name.split(' ').map(n=>n[0]).slice(-2).join('')}</div><div><h3>${e(c.name)}</h3><small>${c.orders.length} lần mua hàng</small></div></div><div class="customer-stat">Tổng mua sau hoàn <b>${yen(c.total)}</b></div><div class="customer-stat">Tiền đã thu <b>${yen(c.paid)}</b></div><div class="customer-stat">Còn phải thu <b>${yen(c.debt)}</b></div><div class="actions">${btn('Xem lịch sử','customer','small',`data-name="${e(c.name)}"`)}${btn('Tạo đơn','customer-order','small soft',`data-name="${e(c.name)}"`)}</div></article>`).join('')}</div>`;}
 const paymentKinds = {receipt:'Thu đơn',refund:'Chi hoàn',transfer:'Chuyển nội bộ'};
@@ -291,18 +291,79 @@ function renderDraft(){const d=draft,v=d.values,order=d.type==='order',rows=pick
  <div class="actions picker-chips">${pickerChips()}</div>
  <div class="picker-grid" id="picker-grid">${pickerHTML(rows)}</div><div class="section-label">Đã chọn ${d.lines.length} mặt hàng · ${order?'Đơn giá JPY / chiếc':'Tổng tiền mỗi dòng'}</div>${d.lines.map(l=>{const p=product(l.productId);return `<div class="line-item" data-draft-line="${e(p.id)}"><span class="name">${e(p.name)}<small>${e(p.color)} · ${e(p.size)}</small></span><input data-qty aria-label="Số chiếc ${e(p.name)}" value="${l.qty}" type="number" min="1" step="1" enterkeyhint="next"><input data-amount aria-label="${order?'Giá bán':'Tổng tiền'} ${e(p.name)}" value="${e(l.amount)}" inputmode="decimal" enterkeyhint="next"><button type="button" data-action="pick" data-id="${e(p.id)}" aria-label="Bỏ ${e(p.name)}">${icon('close')}</button>
  ${order?'':`<div class="line-currency"><label>Tiền dòng <select data-currency><option value="VND" ${(l.currency||v.currency)==='VND'?'selected':''}>VND</option><option value="JPY" ${(l.currency||v.currency)==='JPY'?'selected':''}>JPY</option></select></label><label>Tỷ giá dòng <input data-fx inputmode="decimal" value="${e(l.fx||v.fx)}"></label></div>`}</div>`;}).join('')}${order?`<div class="section-label">Thanh toán & gửi hàng</div><div class="form-grid">${select('Phương thức thanh toán','methodId',v.methodId,state.methods.filter(m=>!m.hidden).map(m=>[m.id,m.name]),false)}${select('Phương thức vận chuyển','shippingMethod',v.shippingMethod,[['light','Letter Pack Light · xanh'],['plus','Letter Pack Plus · đỏ'],['cod','Người nhận trả cước · 着払い']])}${input('Số bì / kiện','packQty',v.packQty,'number','min="1" step="1"')}${input('Phí vận chuyển thu khách (JPY)','charged',v.charged,'text','inputmode="decimal"')}${input('Chi phí gửi khác (JPY)','other',v.other,'text','inputmode="decimal"')}<label class="field">Ghi chú<textarea name="note">${e(v.note||'')}</textarea></label></div>`:`<div class="section-label">Tiền hàng & phí nhập chung</div><div class="form-grid">${select('Tiền tệ phí nhập','currency',v.currency,[['VND','VND · Đồng Việt Nam'],['JPY','JPY · Yên Nhật']])}${input('Tỷ giá phí nhập · VND/JPY','fx',v.fx,'text','inputmode="decimal"')}${input('Tổng phí nhập','freight',v.freight,'text','inputmode="decimal"')}${select('Phương thức thanh toán','methodId',v.methodId,state.methods.filter(m=>!m.hidden).map(m=>[m.id,m.name]),false)}${select('Chia phí nhập theo','allocation',v.allocation,[['quantity','Số chiếc'],['value','Giá trị tiền hàng']])}</div>`}<div class="estimate" id="draft-estimate"></div>`;
- openModal(order?'Tạo đơn bán':'Nhập hàng',body,foot('review-draft','Xem lại '+icon('arrow')),order?'Chọn khách, chọn hàng. Giá vốn và lãi cập nhật ngay.':'Tổng tiền và tỷ giá theo dòng, phí nhập phân bổ theo lô');calcDraft();}
+ openModal(order?'Tạo đơn bán':'Nhập hàng',body,foot('review-draft','Xem lại '+icon('arrow')),order?'Bước Xem lại có lựa chọn Đã thu đủ và Đã gửi.':'Tổng tiền và tỷ giá theo dòng, phí nhập phân bổ theo lô');calcDraft();}
 function calcDraft(){const box=el('#draft-estimate');if(!box||!draft)return;try{const data=draftData();if(!data.lines.length){box.innerHTML='<small>Chọn sản phẩm ở trên để xem giá vốn và tổng tiền.</small>';return;}if(draft.type==='order'){const raw={...data,customerName:data.customerName||'Khách xem trước'},res=M.createOrder(state,raw),o=res.order,p=profit(res.state,o);box.innerHTML=`<div class="info-row"><span>Giá vốn quần áo</span><strong>${yen(sum(o.lines.map(l=>mul(l.qty,l.cost))))}</strong></div><div class="info-row"><span>Bì / gửi hàng dự kiến</span><strong>${yen(shippingCost(res.state,o))}</strong></div><div class="info-row"><span>Khách phải trả</span><strong>${yen(total(o))}</strong></div><div class="info-row"><span>Lãi tạm tính cả đơn</span><strong class="large ${cmp(p,0)<0?'negative':''}">${yen(p)}</strong></div>${o.lines.map(l=>`<div class="info-row"><span>${e(product(l.productId).name)} · lãi gộp / chiếc</span><strong>${yen(sub(l.price,l.cost))}</strong></div>`).join('')}<small>${cmp(p,0)<0?'⚠ Giá bán đang thấp hơn tổng giá vốn và phí.':'Giá vốn lấy lô cũ còn hàng trước. Bì sẽ trừ khi xác nhận gửi.'}</small>`;}else{const n=M.receivePurchase(state,data),p=n.purchases.at(-1),lots=n.lots.filter(l=>l.receiptId===p.id);box.innerHTML=`<div class="info-row"><span>Tổng vốn sau phí nhập</span><strong class="large">${yen(p.cost)}</strong></div>${lots.map(l=>`<div class="info-row"><span>${e(product(l.productId).name)} · ${l.qty} chiếc</span><strong>${yen(div(l.cost,l.qty))} / chiếc</strong></div>`).join('')}<small>Nhập tổng tiền cả dòng, app tự chia số chiếc và quy đổi một lần.</small>`;}}catch(err){box.innerHTML=`<small class="negative">${e(err.message)}</small>`;}}
 let reviewed;
-function reviewDraft(){const data=draftData();reviewed=draft.type==='order'?M.createOrder(state,data).state:M.receivePurchase(state,data);const last=draft.type==='order'?reviewed.orders.at(-1):reviewed.purchases.at(-1);const body=draft.type==='order'?`${cmp(total(last),0)>0?`<label class="review-payment">
-   <input type="checkbox" name="paid-in-full" ${draft.paidInFull?'checked':''}>
-   <span><strong>${tr('Đã thu đủ')}</strong><small>${yen(total(last))} · ${e(method(last.methodId))}</small></span>
-   </label>`:''}<div class="detail-item"><span>Khách hàng</span><strong>${e(last.customerName)}</strong></div>${last.lines.map(l=>`<div class="detail-item"><span>${e(product(l.productId).name)} × ${l.qty}</span><strong>${yen(mul(l.qty,l.price))}</strong></div>`).join('')}<div class="estimate"><div class="info-row"><span>Khách phải trả</span><strong>${yen(total(last))}</strong></div><div class="info-row"><span>Lãi tạm tính</span><strong class="large">${yen(profit(reviewed,last))}</strong></div></div>`:`<div class="detail-item"><span>Nhà cung cấp</span><strong>${e(last.supplier)}</strong></div>${last.lines.map(l=>`<div class="detail-item"><span>${e(product(l.productId).name)} × ${l.qty}</span><strong>${e(l.total)} ${e(l.currency||last.currency)}</strong></div>`).join('')}<div class="estimate"><div class="info-row"><span>Tổng vốn sau phí</span><strong class="large">${yen(last.cost)}</strong></div></div>`;
+function reviewOrderStatus(order) {
+  const shipping=draft.shipOnSave;
+  return `<div class="section-label">${tr('Thanh toán và giao hàng')}</div>
+    ${cmp(total(order),0)>0?`<label class="review-payment">
+      <input type="checkbox" name="paid-in-full" ${draft.paidInFull?'checked':''}>
+      <span><strong>${tr('Đã thu đủ')}</strong><small>${yen(total(order))} · ${e(method(order.methodId))}</small></span>
+    </label>`:''}
+    <label class="review-payment">
+      <input type="checkbox" name="ship-on-save" ${shipping?'checked':''}>
+      <span><strong>${tr('Đã gửi')}</strong><small>${tr('Ghi ngày gửi theo giờ Nhật và trừ vật tư nếu dùng Letter Pack.')}</small></span>
+    </label>
+    <div id="review-shipping" ${shipping?'':'hidden'}>
+      ${input('Mã tracking','review-tracking',draft.shipTracking||'')}
+      <label class="review-payment">
+        <input type="checkbox" name="review-without-tracking" ${draft.shipWithoutTracking?'checked':''}>
+        ${tr('Gửi trước, bổ sung mã theo dõi sau')}
+      </label>
+    </div>
+    <p class="muted">${tr('Mặc định: Chưa thu và Chờ gửi.')}</p>`;
+}
+function reviewDraft(){const data=draftData();reviewed=draft.type==='order'?M.createOrder(state,data).state:M.receivePurchase(state,data);const last=draft.type==='order'?reviewed.orders.at(-1):reviewed.purchases.at(-1);const body=draft.type==='order'?`${reviewOrderStatus(last)}<div class="detail-item"><span>Khách hàng</span><strong>${e(last.customerName)}</strong></div>${last.lines.map(l=>`<div class="detail-item"><span>${e(product(l.productId).name)} × ${l.qty}</span><strong>${yen(mul(l.qty,l.price))}</strong></div>`).join('')}<div class="estimate"><div class="info-row"><span>Khách phải trả</span><strong>${yen(total(last))}</strong></div><div class="info-row"><span>Lãi tạm tính</span><strong class="large">${yen(profit(reviewed,last))}</strong></div></div>`:`<div class="detail-item"><span>Nhà cung cấp</span><strong>${e(last.supplier)}</strong></div>${last.lines.map(l=>`<div class="detail-item"><span>${e(product(l.productId).name)} × ${l.qty}</span><strong>${e(l.total)} ${e(l.currency||last.currency)}</strong></div>`).join('')}<div class="estimate"><div class="info-row"><span>Tổng vốn sau phí</span><strong class="large">${yen(last.cost)}</strong></div></div>`;
  openModal('Xem lại trước khi lưu',body,btn('Quay lại','back-draft')+btn('Xác nhận lưu','save-draft','primary'));}
 function orderDetail(id){const o=state.orders.find(o=>o.id===id);if(!o)return;modalType='detail';const refunds=state.refunds.filter(r=>r.orderId===id);openModal('Chi tiết đơn '+o.no,`<div class="detail-top"><div><h2>${e(o.customerName)}</h2><small>${dateLabel(o.date)} · ${e(method(o.methodId))}</small></div><div class="actions">${status(o)}${payBadge(o)}</div></div><div class="detail-section">${o.lines.map(l=>`<div class="list-product">${picture(product(l.productId))}<div><b>${e(product(l.productId).name)}</b><small class="secondary">${e(product(l.productId).color)} · Size ${e(product(l.productId).size)} · ${l.qty} chiếc</small></div><strong class="amount">${yen(mul(l.qty,l.price))}</strong></div>`).join('')}</div><div class="detail-split"><div class="detail-section"><h3>${tr('Thanh toán')}</h3>${[['Giá trị sau hoàn',due(state,o)],['Đã thu ròng',paid(state,o)],['Còn phải thu / cần hoàn',balance(state,o)]].map(([k,v])=>`<div class="info-row"><span>${k}</span><strong>${yen(v)}</strong></div>`).join('')}<div class="actions">${cmp(balance(state,o),0)>0?btn('Thu tiền','payment','small primary',`data-id="${e(id)}"`):''}${cmp(balance(state,o),0)<0?btn('Chi hoàn tiền','payout','small',`data-id="${e(id)}"`):''}${btn('Ghi hoàn hàng','refund','small',`data-id="${e(id)}"`)}</div></div><div class="detail-section"><h3>${tr('Gửi hàng')}</h3><div class="info-row"><span>${o.shipping.type==='cod'?'Người nhận trả cước':e(state.materials.find(m=>m.id===o.shipping.type)?.name)}</span><strong>${o.shipping.qty} bì</strong></div><div class="info-row"><span>Phí thu khách</span><strong>${yen(o.shipping.charged)}</strong></div><div class="info-row"><span>Giá vốn gửi ${o.status==='pending'?'dự kiến':'thực dùng'}</span><strong>${yen(shippingCost(state,o))}</strong></div>${o.tracking?`<div class="info-row"><span>Tracking</span>${trackingView(o.tracking)}</div>`:''}<div class="actions">${o.status==='pending'?btn('Xác nhận gửi','ship','small primary',`data-id="${e(id)}"`):o.status==='shipped'?btn('Hoàn tất đơn','complete','small',`data-id="${e(id)}"`):''}${btn('Sửa tracking','tracking','small',`data-id="${e(id)}"`)}</div></div></div><div class="estimate"><div class="info-row"><span>Lãi ${o.status==='pending'?'tạm tính':'của đơn'}</span><strong class="large">${yen(profit(state,o))}</strong></div><small>Đã trừ vốn quần áo và bì/gửi hàng, đã xét hoàn hàng. Chưa gồm chi phí khác.</small></div>${refunds.length?`<div class="notice">${refunds.length} phiếu hoàn · tổng ${yen(refundedValue(refunds))}. Chi hoàn tiền được ghi riêng.</div>`:''}<div class="actions">${btn(icon('copy')+' Soạn tin cho khách','message','',`data-id="${e(id)}"`)}${btn('Sao chép đơn','repeat-order','',`data-id="${e(id)}"`)}</div>`,btn('Đóng','close'));}
 const refundedValue=rs=>sum(rs.map(r=>r.amount));
-function openPayment(id,kind='receipt'){const o=state.orders.find(o=>o.id===id);modalType='payment';selectedFile={id,kind};openModal(kind==='refund'?'Chi hoàn tiền':'Thu tiền đơn '+o.no,`<div class="notice info">${e(o.customerName)} · ${kind==='refund'?'Cần trả khách':'Còn phải thu'} ${yen(kind==='refund'?sub(0,balance(state,o)):balance(state,o))}. Ghi tiền không cộng lại doanh thu.</div><div class="form-grid">${input('Ngày giao dịch','date',today(),'date')}${select('Tài khoản nhận / trả','account',o.methodId,state.methods.filter(m=>!m.hidden||m.id===o.methodId).map(m=>[m.id,m.name]),false)}${select('Tiền tệ','currency','JPY',[['JPY','JPY'],['VND','VND']])}${input('Tỷ giá VND / JPY','fx',state.settings.fx)}${input('Số tiền thực nhận / trả','amount',kind==='refund'?sub(0,balance(state,o)):balance(state,o),'text','inputmode="decimal"')}</div>`,foot('save-payment',kind==='refund'?'Ghi chi hoàn':'Ghi nhận thu tiền'));}
-function openShipping(id,trackingOnly=false){const o=state.orders.find(o=>o.id===id);modalType='ship';selectedFile={id,trackingOnly};let estimate='0';try{estimate=state.materials.some(m=>m.id===o.shipping.type)?allocationCost(M.allocateMaterial(state,o.shipping.type,o.shipping.qty)):'0';}catch{}openModal(trackingOnly?'Cập nhật tracking':'Đóng gói & xác nhận gửi',`<div class="notice ${trackingOnly?'info':''}">${trackingOnly?'Chỉ cập nhật mã theo dõi, không trừ vật tư.':o.shipping.qty===0?'Giữ phí vận chuyển đã ghi của đơn này.':o.shipping.type==='cod'?'Người nhận trả cước: không trừ bì Letter Pack.':`Sẽ dùng ${o.shipping.qty} ${e(state.materials.find(m=>m.id===o.shipping.type)?.label)}. Vốn bì ${yen(estimate)} được lấy từ lô cũ còn tồn.`}</div><div class="detail-item"><span>${o.no} · ${e(o.customerName)}</span><strong>${yen(due(state,o))}</strong></div>${input('Mã tracking','tracking',o.tracking,'text','placeholder="Dán mã, có thể bổ sung sau"')}<p class="chart-caption">Nhập mã trên vận đơn để mở trang tra cứu Japan Post.</p>`,foot('save-shipping',trackingOnly?'Lưu tracking':'Xác nhận đã gửi'));}
+function paymentLimit(order, kind) {
+  const remaining=balance(state,order);
+  return kind==='refund'?sub(0,remaining):remaining;
+}
+function paymentValues() {
+  const currency=dataValue('currency');
+  const foreign=currency==='VND';
+  const fx=foreign?M.money(dataValue('fx')):'1';
+  const amount=M.money(dataValue('amount'));
+  if(cmp(fx,0)<=0)throw Error('Tỷ giá phải lớn hơn 0.');
+  if(cmp(amount,0)<=0)throw Error('Nhập số tiền lớn hơn 0.');
+  const converted=foreign?div(amount,fx):amount;
+  const limit=paymentLimit(state.orders.find(o=>o.id===selectedFile.id),selectedFile.kind);
+  if(cmp(converted,limit)>0)throw Error('Số tiền quy đổi vượt '+yen(limit)+'. Kiểm tra số tiền và đơn vị JPY/VND.');
+  return {currency,fx,amount,converted};
+}
+function updatePaymentPreview() {
+  const output=el('#payment-preview');
+  if(!output)return;
+  const foreign=dataValue('currency')==='VND';
+  el('#payment-fx').hidden=!foreign;
+  el('#payment-unit').textContent=foreign?'VND':'JPY';
+  try {
+    const {converted}=paymentValues();
+    output.textContent='Quy đổi: '+converted+' JPY';
+  } catch(error) {output.textContent=error.message;}
+}
+function openPayment(id,kind='receipt') {
+  const order=state.orders.find(o=>o.id===id);
+  const remaining=paymentLimit(order,kind);
+  modalType='payment';
+  selectedFile={id,kind};
+  openModal(kind==='refund'?'Chi hoàn tiền':'Thu tiền đơn '+order.no,
+    `<div class="notice info">${e(order.customerName)} · ${kind==='refund'?'Cần trả khách':'Còn phải thu'} ${yen(remaining)}</div>
+    <div class="form-grid">${input('Ngày giao dịch','date',today(),'date')}
+    ${select('Tài khoản nhận / trả','account',order.methodId,state.methods.filter(m=>!m.hidden||m.id===order.methodId).map(m=>[m.id,m.name]),false)}
+    ${select('Tiền tệ','currency','JPY',[['JPY','JPY'],['VND','VND']])}
+    <div id="payment-fx" hidden>${input('VND cho 1 JPY','fx',state.settings.fx,'text','inputmode="decimal"')}</div>
+    <label class="field">Số tiền thực nhận / trả (<span id="payment-unit">JPY</span>)
+    <input name="amount" value="${e(remaining)}" inputmode="decimal"></label></div>
+    <p class="estimate" id="payment-preview" aria-live="polite"></p>`,foot('save-payment',kind==='refund'?'Ghi chi hoàn':'Ghi nhận thu tiền'));
+  updatePaymentPreview();
+}
+function openShipping(id,trackingOnly=false){const o=state.orders.find(o=>o.id===id);modalType='ship';selectedFile={id,trackingOnly};let estimate='0';try{estimate=state.materials.some(m=>m.id===o.shipping.type)?allocationCost(M.allocateMaterial(state,o.shipping.type,o.shipping.qty)):'0';}catch{}openModal(trackingOnly?'Cập nhật tracking':'Đóng gói & xác nhận gửi',`<div class="notice ${trackingOnly?'info':''}">${trackingOnly?'Chỉ cập nhật mã theo dõi, không trừ vật tư.':o.shipping.qty===0?'Giữ phí vận chuyển đã ghi của đơn này.':o.shipping.type==='cod'?'Người nhận trả cước: không trừ bì Letter Pack.':`Sẽ dùng ${o.shipping.qty} ${e(state.materials.find(m=>m.id===o.shipping.type)?.label)}. Vốn bì ${yen(estimate)} được lấy từ lô cũ còn tồn.`}</div><div class="detail-item"><span>${o.no} · ${e(o.customerName)}</span><strong>${yen(due(state,o))}</strong></div>${input('Mã tracking','tracking',o.tracking,'text','placeholder="Dán mã, có thể bổ sung sau"')}<p class="chart-caption">Nhập mã trên vận đơn để mở trang tra cứu Japan Post.</p>
+ ${trackingOnly?'':`<label class="review-payment" id="tracking-missing" ${o.tracking?'hidden':''}>
+ <input type="checkbox" name="ship-without-tracking"><span>Gửi trước, bổ sung mã theo dõi sau</span></label>`}`,foot('save-shipping',trackingOnly?'Lưu tracking':'Xác nhận đã gửi'));}
 function trackingURL(value) {
   const number=value.replace(/[\s-]/g,'');
   return /^\d{11,13}$/.test(number)
@@ -348,6 +409,47 @@ function productNamePicker(){
  <option value="">Chọn một trong ${count} mẫu</option>
  ${groups.map(([group,names])=>`<optgroup label="${e(group)}">${names.map(name=>`<option value="${e(name)}">${e(name)}</option>`).join('')}</optgroup>`).join('')}
  </select></label>`;
+}
+function openQuickProducts() {
+  const products=state.products.filter(activeProduct).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+  const groups=[...new Set([...Object.keys(garmentTypes),...products.map(p=>p.category)].filter(Boolean))];
+  const types=[...new Set([...Object.values(garmentTypes).flat(),...products.map(p=>p.subcategory)].filter(Boolean))];
+  const sizes=[...new Set(['XS','S','M','L','XL','2XL','Freesize',...products.map(p=>p.size)].filter(Boolean))];
+  const suggestions=(id,values)=>`<datalist id="${id}">${values.map(v=>`<option value="${e(v)}"></option>`).join('')}</datalist>`;
+  const field=(label,name,value,list)=>`<input name="${name}" aria-label="${label}" value="${e(value)}"
+    list="${list}" maxlength="${name==='size'?200:80}">`;
+  modalType='quick-products';
+  openModal('Sửa nhanh sản phẩm',
+    `${suggestions('quick-groups',groups)}${suggestions('quick-types',types)}${suggestions('quick-sizes',sizes)}
+    <label class="field">Tìm tên hoặc SKU<input id="quick-product-search" type="search" autocomplete="off"></label>
+    <div class="quick-products">${products.map(p=>`<div class="quick-product" data-product-id="${e(p.id)}"
+    data-search="${e(normalizeSearch(p.name+' '+p.sku))}">
+    <div class="list-product">${picture(p)}<div><b>${e(p.name)}</b><small class="secondary">${e(p.sku)}${p.images?.length?'':' · Chưa có ảnh'}</small></div></div>
+    <div class="quick-product-fields">
+    <label class="field">Nhóm${field('Nhóm','category',p.category,'quick-groups')}</label>
+    <label class="field">Loại${field('Loại','subcategory',p.subcategory,'quick-types')}</label>
+    <label class="field">Size${field('Size','size',p.size,'quick-sizes')}</label>
+    </div></div>`).join('')||'<p>Chưa có sản phẩm đang bán.</p>'}</div>`,foot('save-quick-products'));
+}
+async function saveQuickProducts() {
+  const fields=new Map([...el('#modal').querySelectorAll('[data-product-id]')].map(row=>[
+    row.dataset.productId,Object.fromEntries([...row.querySelectorAll('input[name]')].map(input=>[input.name,input.value.trim()]))
+  ]));
+  const next=structuredClone(state);
+  let changed=0;
+  for(const p of next.products){
+    const values=fields.get(p.id);
+    if(!values)continue;
+    values.category||='Khác';
+    if(Object.entries(values).every(([key,value])=>(p[key]||'')===value))continue;
+    for(const [key,value] of Object.entries(values)){
+      if(value.length>(key==='size'?200:80))throw Error('Nhóm, loại hoặc size quá dài.');
+    }
+    Object.assign(p,values);
+    changed++;
+  }
+  if(changed)await commit(next,'Đã cập nhật '+changed+' sản phẩm.');
+  closeModal();
 }
 function newProduct(id){
  const p=id?product(id):{name:'',sku:'',category:'Áo',color:'',size:'M',price:'',images:[]};
@@ -457,21 +559,40 @@ async function action(a,t){const id=t.dataset.id;switch(a){
  case 'reset-picker':captureDraftFields();Object.assign(draft,{query:'',category:'',subcategory:'',size:'',includeOut:false});renderDraft();break;
  case 'pick':{captureDraftFields();const i=draft.lines.findIndex(l=>l.productId===id);if(i>=0)draft.lines.splice(i,1);else draft.lines.push({productId:id,qty:1,amount:draft.type==='order'?product(id).price:'0'});renderDraft();break;}
  case 'review-draft':reviewDraft();break;
- case 'back-draft':draft.paidInFull=Boolean(el('#modal [name="paid-in-full"]')?.checked);modalType=draft.type;renderDraft();break;
+ case 'back-draft': {
+   const ship=el('#modal [name="ship-on-save"]');
+   if(ship){
+     draft.paidInFull=Boolean(el('#modal [name="paid-in-full"]')?.checked);
+     draft.shipOnSave=ship.checked;
+     draft.shipTracking=dataValue('review-tracking');
+     draft.shipWithoutTracking=el('#modal [name="review-without-tracking"]').checked;
+   }
+   modalType=draft.type;
+   renderDraft();
+   break;
+ }
  case 'save-draft': {
    if(!draft||!reviewed||busy||t.disabled)break;
    const order=draft.type==='order'?reviewed.orders.at(-1):null;
    const paidNow=order&&el('#modal [name="paid-in-full"]')?.checked;
+   const shipNow=order&&el('#modal [name="ship-on-save"]')?.checked;
    let next=reviewed;
+   if(shipNow){
+     const tracking=dataValue('review-tracking').trim();
+     if(!tracking&&!el('#modal [name="review-without-tracking"]').checked)
+       throw Error('Nhập mã theo dõi hoặc chọn gửi trước và bổ sung mã sau.');
+     next=M.shipOrder(next,order.id,tracking);
+   }
    if(paidNow){
      const paymentDay=today();
      if(paymentDay<order.date)throw Error('Ngày thu tiền phải từ ngày đơn trở đi.');
-     next=M.recordPayment(reviewed,{orderId:order.id,amount:total(order),account:order.methodId,date:paymentDay});
+     next=M.recordPayment(next,{orderId:order.id,amount:total(order),account:order.methodId,date:paymentDay});
    }
    t.disabled=true;
    if(order)page=1;
    try{
-     await commit(next,paidNow?'Đã tạo đơn và ghi thu đủ.':order?'Đã tạo đơn.':'Đã nhập hàng vào kho.');
+     const statuses=[paidNow?'đã thu đủ':'',shipNow?'đã gửi':''].filter(Boolean);
+     await commit(next,order?'Đã tạo đơn'+(statuses.length?' · '+statuses.join(' · '):'')+'.':'Đã nhập hàng vào kho.');
      reviewed=null;
      closeModal();
    }finally{t.disabled=false;}
@@ -481,9 +602,19 @@ async function action(a,t){const id=t.dataset.id;switch(a){
  case 'customer':customerDetail(t.dataset.name);break;
  case 'payment':openPayment(id);break;
  case 'payout':openPayment(id,'refund');break;
- case 'save-payment':await commit(M.recordPayment(state,{orderId:selectedFile.id,kind:selectedFile.kind,date:dataValue('date'),account:dataValue('account'),currency:dataValue('currency'),fx:M.money(dataValue('fx')),amount:M.money(dataValue('amount'))}),'Đã ghi giao dịch tiền.');closeModal();break;
+ case 'save-payment': {
+   const {currency,fx,amount}=paymentValues();
+   const next=M.recordPayment(state,{orderId:selectedFile.id,kind:selectedFile.kind,date:dataValue('date'),
+     account:dataValue('account'),currency,fx,amount});
+   await commit(next,'Đã ghi giao dịch tiền.');
+   closeModal();
+   break;
+ }
  case 'ship':openShipping(id);break;
- case 'save-shipping':{const n=selectedFile.trackingOnly?structuredClone(state):M.shipOrder(state,selectedFile.id,dataValue('tracking'));if(selectedFile.trackingOnly)n.orders.find(o=>o.id===selectedFile.id).tracking=dataValue('tracking').trim();await commit(n,selectedFile.trackingOnly?'Đã lưu tracking.':'Đã gửi hàng, vật tư chỉ trừ một lần.');closeModal();break;}
+ case 'save-shipping':{
+ if(!selectedFile.trackingOnly&&!dataValue('tracking').trim()&&!el('[name="ship-without-tracking"]').checked)
+   throw Error('Nhập mã theo dõi hoặc chọn gửi trước và bổ sung mã sau.');
+ const n=selectedFile.trackingOnly?structuredClone(state):M.shipOrder(state,selectedFile.id,dataValue('tracking'));if(selectedFile.trackingOnly)n.orders.find(o=>o.id===selectedFile.id).tracking=dataValue('tracking').trim();await commit(n,selectedFile.trackingOnly?'Đã lưu tracking.':'Đã gửi hàng, vật tư chỉ trừ một lần.');closeModal();break;}
  case 'tracking':openShipping(id,true);break;
  case 'complete':{const n=structuredClone(state);n.orders.find(o=>o.id===id).status='complete';await commit(n,'Đã hoàn tất đơn. Không trừ thêm bì.');closeModal();break;}
  case 'message':openMessage(id);break;
@@ -509,6 +640,8 @@ async function action(a,t){const id=t.dataset.id;switch(a){
    break;
  }
  case 'edit-product':newProduct(id);break;
+ case 'quick-products':openQuickProducts();break;
+ case 'save-quick-products':await saveQuickProducts();break;
  case 'new-product':newProduct();break;
  case 'reset-order-filters':Object.assign(orderViewOptions,{from:'',to:'',dateField:'date',sort:'new'});orderFilter='all';query='';page=1;render();break;
  case 'capture-product':el('#product-camera').click();break;
@@ -595,8 +728,30 @@ const n=structuredClone(state),name=dataValue('name').trim(),sku=dataValue('sku'
  }}
 
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-view]');if(!t)return;try{if(t.dataset.view){change(t.dataset.view);return;}if(t.dataset.stockQuick){stockFilter=t.dataset.stockQuick;category=subcategory=stockSize='';page=1;render();return;}if(t.dataset.stockTab){stockTab=t.dataset.stockTab;query='';page=1;render();return;}if(t.dataset.orderFilter){orderFilter=t.dataset.orderFilter;page=1;render();return;}if(t.dataset.financeTab){financeTab=t.dataset.financeTab;render();return;}if(t.dataset.reportTab){reportTab=t.dataset.reportTab;render();return;}if(t.dataset.action)await action(t.dataset.action,t);}catch(err){const box=el('#form-error');if(el('#modal').open&&box){box.textContent=err.message;box.scrollIntoView({block:'nearest'});}else notify(err.message);}});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='picker-search'){draft.query=t.value;const rows=pickerRows();el('#picker-count').textContent=rows.length+' '+tr('sản phẩm phù hợp');el('#picker-grid').innerHTML=pickerHTML(rows);return;}if(t.id==='global-search-input'){el('#global-results').innerHTML=searchResults(t.value.trim().toLowerCase());return;}if(t.id==='search'){query=t.value;page=1;const position=t.selectionStart;render();const x=el('#search');if(x){x.focus();x.setSelectionRange(position,position);}return;}if(el('#modal').open){if(draft&&['order','purchase'].includes(modalType)){if(t.name==='charged')draft.chargedTouched=true;calcDraft();}else if(modalType==='material')materialEstimate();else if(modalType==='wage')wageEstimate();}});
-document.addEventListener('change',async ev=>{const t=ev.target;try{if(t.name==='ui-language'){setLanguage(t.value);render();return;}if(t.id==='wage-month'&&t.value){wageMonth=t.value;render();}if(t.id==='period'){period=t.value;render();}if(t.id==='stock-filter'){stockFilter=t.value;page=1;render();}if(t.name==='stock-group'){category=t.value;subcategory=stockSize='';page=1;render();}if(t.name==='stock-type'){subcategory=t.value;stockSize='';page=1;render();}if(t.name==='stock-size'){stockSize=t.value;page=1;render();}if(t.id==='sort'){sort=t.value;render();}if(draft&&['picker-category','picker-type','picker-size','picker-stock'].includes(t.name)){
+document.addEventListener('input',ev=>{const t=ev.target;
+ if(modalType==='payment'&&['fx','amount'].includes(t.name))updatePaymentPreview();
+ if(modalType==='ship'&&t.name==='tracking'&&el('#tracking-missing')){
+   const reminder=el('#tracking-missing');
+   reminder.hidden=Boolean(t.value.trim());
+   if(reminder.hidden)reminder.querySelector('input').checked=false;
+ }
+ if(t.id==='quick-product-search'){
+   const term=normalizeSearch(t.value.trim());
+   for(const row of el('#modal').querySelectorAll('[data-product-id]'))row.hidden=!row.dataset.search.includes(term);
+   return;
+ }
+ if(t.id==='picker-search'){draft.query=t.value;const rows=pickerRows();el('#picker-count').textContent=rows.length+' '+tr('sản phẩm phù hợp');el('#picker-grid').innerHTML=pickerHTML(rows);return;}if(t.id==='global-search-input'){el('#global-results').innerHTML=searchResults(t.value.trim().toLowerCase());return;}if(t.id==='search'){query=t.value;page=1;const position=t.selectionStart;render();const x=el('#search');if(x){x.focus();x.setSelectionRange(position,position);}return;}if(el('#modal').open){if(draft&&['order','purchase'].includes(modalType)){if(t.name==='charged')draft.chargedTouched=true;calcDraft();}else if(modalType==='material')materialEstimate();else if(modalType==='wage')wageEstimate();}});
+document.addEventListener('change',async ev=>{const t=ev.target;try{
+ if(t.name==='ship-on-save'){
+   el('#review-shipping').hidden=!t.checked;
+   return;
+ }
+ if(modalType==='payment'&&t.name==='currency'){
+   el('#modal [name="amount"]').value='';
+   updatePaymentPreview();
+   return;
+ }
+ if(t.name==='ui-language'){setLanguage(t.value);render();return;}if(t.id==='wage-month'&&t.value){wageMonth=t.value;render();}if(t.id==='period'){period=t.value;render();}if(t.id==='stock-filter'){stockFilter=t.value;page=1;render();}if(t.name==='stock-group'){category=t.value;subcategory=stockSize='';page=1;render();}if(t.name==='stock-type'){subcategory=t.value;stockSize='';page=1;render();}if(t.name==='stock-size'){stockSize=t.value;page=1;render();}if(t.id==='sort'){sort=t.value;render();}if(draft&&['picker-category','picker-type','picker-size','picker-stock'].includes(t.name)){
   captureDraftFields();
   if(t.name==='picker-category'){draft.category=t.value;draft.subcategory=draft.size='';}
   if(t.name==='picker-type'){draft.subcategory=t.value;draft.size='';}

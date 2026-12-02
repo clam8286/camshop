@@ -92,3 +92,8 @@ body.dark{--bg:#211d23;--panel:#2b262d;--ink:#f4ede8;--muted:#aaa0ab;--line:#3a3
 .picker-chips { margin-block: .5rem; }
 .review-payment { display: flex; align-items: center; gap: .75rem; padding: .7rem; margin-bottom: .7rem; border: 1px solid var(--line); border-radius: 8px; }
 .review-payment small { display: block; color: var(--muted); }
+
+#tracking-missing[hidden], .quick-product[hidden] { display: none; }
+.quick-product { padding-block: .8rem; border-bottom: 1px solid var(--line); }
+.quick-product-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .55rem; }
+.quick-product-fields input { min-width: 0; width: 100%; }

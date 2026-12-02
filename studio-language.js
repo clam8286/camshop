@@ -1,5 +1,9 @@
 const preferencesKey = 'camshop-language';
 const japanese = {
+  'Thanh toán và giao hàng':'入金・発送',
+  'Ghi ngày gửi theo giờ Nhật và trừ vật tư nếu dùng Letter Pack.':'日本時間で発送日を記録し、レターパックの在庫を引き落とします。',
+  'Gửi trước, bổ sung mã theo dõi sau':'追跡番号は後で登録する',
+  'Mặc định: Chưa thu và Chờ gửi.':'初期状態は未入金・発送待ちです。',
   'Đã thu đủ':'全額入金済み','Bộ lọc':'絞り込み','Bỏ bộ lọc':'絞り込みを解除','sản phẩm phù hợp':'件の商品',
   'Tổng quan':'概要','Kho hàng':'在庫管理','Đơn bán':'受注管理','Khách hàng':'顧客',
   'Tiền & lương':'入出金・給与','Báo cáo':'レポート','Cài đặt':'設定','Cài đặt & dữ liệu':'設定・データ',

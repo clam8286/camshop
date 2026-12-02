@@ -158,6 +158,7 @@ export async function applyView(base, next, resolveImages, label) {
       shippingMethod:shipNames[o.shipping.type] || shipNames.manual,
       shippingCost, shippingCharged:o.shipping.charged, shippingEstimate:o.shipping.estimate,
       materialQuantity:o.shipping.qty, otherShipping:o.shipping.other, fulfillment, tracking:o.tracking, note:o.note,
+      ...(o.shippedAt ? {shippedAt:o.shippedAt} : {}),
     };
   });
   const orders = new Map(ledger.orders.map(o => [o.id,o]));
