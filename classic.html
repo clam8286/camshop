@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="camshop-shell" content="1"><meta name="camshop-version" content="1.4.0"><meta name="theme-color" content="#bd431b">
+<meta name="camshop-shell" content="1"><meta name="camshop-version" content="1.5.5"><meta name="theme-color" content="#bd431b">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="CamShop">
 <meta name="description" content="Sổ bán hàng và lương cho người bán quần áo tại Nhật. Dữ liệu trên thiết bị, hoạt động ngoại tuyến.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
@@ -11,20 +11,20 @@
 <meta name="camshop-assets" content="7e3d69bf93764559a508">
 </head>
 <body class="locked">
-<section id="unlock-screen" class="unlock-screen" hidden><form id="unlock-form" class="unlock-card"><div class="brand-icon"><img src="./icons/mascot/icon-192.png" alt="CamShop quả cam"></div><h1>Chuyển dữ liệu cũ</h1><p>CamShop mới mở trực tiếp, không còn khóa truy cập. Nhập mật khẩu cũ một lần để chuyển sổ mã hóa trên thiết bị này.</p><label class="field">Mật khẩu cũ<input type="password" autocomplete="current-password" required aria-label="Mật khẩu cũ"></label><p id="unlock-error" role="alert"></p><button class="btn primary" type="submit">Chuyển và mở CamShop</button><button class="btn secondary" type="button" id="legacy-download">Tải bản dữ liệu mã hóa cũ</button><small>Dữ liệu được kiểm tra trước khi chuyển. Nếu nhập sai, sổ cũ được giữ nguyên. Sau khi chuyển, dữ liệu trong máy và bản sao lưu không còn được khóa bằng mật khẩu.</small></form></section>
-<a href="#main" class="skip">Đến nội dung</a>
+<section id="unlock-screen" class="unlock-screen" hidden><form id="unlock-form" class="unlock-card"><div class="brand-icon"><img src="./icons/mascot/icon-192.png" alt="CamShop quả cam"></div><h1 data-ui-label="Chuyển dữ liệu cũ">Chuyển dữ liệu cũ</h1><p><span data-ui-label="CamShop mới mở trực tiếp, không còn khóa truy cập. Nhập mật khẩu cũ một lần để chuyển sổ mã hóa trên thiết bị này.">CamShop mới mở trực tiếp, không còn khóa truy cập. Nhập mật khẩu cũ một lần để chuyển sổ mã hóa trên thiết bị này.</span></p><label class="field"><span data-ui-label="Mật khẩu cũ">Mật khẩu cũ</span><input type="password" autocomplete="current-password" required aria-label="Mật khẩu cũ"></label><p id="unlock-error" role="alert"></p><button class="btn primary" type="submit" data-ui-label="Chuyển và mở CamShop">Chuyển và mở CamShop</button><button class="btn secondary" type="button" id="legacy-download" data-ui-label="Tải bản dữ liệu mã hóa cũ">Tải bản dữ liệu mã hóa cũ</button><small><span data-ui-label="Dữ liệu được kiểm tra trước khi chuyển. Nếu nhập sai, sổ cũ được giữ nguyên. Sau khi chuyển, dữ liệu trong máy và bản sao lưu không còn được khóa bằng mật khẩu.">Dữ liệu được kiểm tra trước khi chuyển. Nếu nhập sai, sổ cũ được giữ nguyên. Sau khi chuyển, dữ liệu trong máy và bản sao lưu không còn được khóa bằng mật khẩu.</span></small></form></section>
+<a href="#main" class="skip" data-ui-label="Đến nội dung">Đến nội dung</a>
 <aside class="sidebar">
-  <a class="brand" href="#overview"><span class="brand-icon" aria-hidden="true"><img src="./icons/mascot/icon-192.png" alt=""></span><span>CamShop<small>Sổ bán hàng tại Nhật</small></span></a>
-  <div class="nav-caption">KHÔNG GIAN LÀM VIỆC</div>
+  <a class="brand" href="#overview"><span class="brand-icon" aria-hidden="true"><img src="./icons/mascot/icon-192.png" alt=""></span><span>CamShop<small data-ui-label="Sổ bán hàng tại Nhật">Sổ bán hàng tại Nhật</small></span></a>
+  <div class="nav-caption" data-ui-label="KHÔNG GIAN LÀM VIỆC">KHÔNG GIAN LÀM VIỆC</div>
   <nav aria-label="Điều hướng chính" id="desktop-nav"></nav>
-  <div class="sidebar-bottom"><div class="local-lock">Lưu trên thiết bị</div><p>Việc bán hàng của bạn.<br>Dữ liệu của bạn.</p><button class="sidebar-help" data-action="help">Hướng dẫn sử dụng</button><small>PWA 1.4.0 · nhập hàng nhanh</small></div>
+  <div class="sidebar-bottom"><div class="local-lock" data-ui-label="Lưu trên thiết bị">Lưu trên thiết bị</div><p>Việc bán hàng của bạn.<br>Dữ liệu của bạn.</p><button class="sidebar-help" data-action="help" data-ui-label="Hướng dẫn sử dụng">Hướng dẫn sử dụng</button><small>PWA 1.5.5 · <span data-ui-label="Nhập hàng nhanh">Nhập hàng nhanh</span></small></div>
 </aside>
 <div class="workspace">
-<header class="topbar"><div class="breadcrumb">CamShop <span>/</span> <strong id="crumb">Tổng quan</strong></div><div class="top-actions"><span id="connection" class="connection">Đang mở sổ…</span><button id="update-app" class="btn small secondary" hidden>Cập nhật app</button><button class="avatar" data-action="help" aria-label="Hướng dẫn sử dụng">?</button></div></header>
+<header class="topbar"><div class="breadcrumb">CamShop <span>/</span> <strong id="crumb">Tổng quan</strong></div><div class="top-actions"><a class="btn small secondary" href="./index.html#overview" data-ui-label="Về CamShop">Về CamShop</a><span id="connection" class="connection" data-ui-label="Đang mở sổ…">Đang mở sổ…</span><button id="update-app" class="btn small secondary" hidden data-ui-label="Cập nhật app">Cập nhật app</button><button class="avatar" data-action="help" aria-label="Hướng dẫn sử dụng">?</button></div></header>
 <div id="global-banner" role="status" hidden></div>
 <div id="backup-banner" role="status" hidden></div>
-<main id="main" tabindex="-1"><div class="loading">Đang mở dữ liệu trên thiết bị…</div></main>
-<footer class="page-footer">CamShop · Sổ riêng trên thiết bị <span>Không có đồng bộ tự động</span></footer>
+<main id="main" tabindex="-1"><div class="loading" data-ui-label="Đang mở dữ liệu trên thiết bị…">Đang mở dữ liệu trên thiết bị…</div></main>
+<footer class="page-footer">CamShop · <span data-ui-label="Sổ riêng trên thiết bị">Sổ riêng trên thiết bị</span> <span data-ui-label="Không có đồng bộ tự động">Không có đồng bộ tự động</span></footer>
 </div>
 <nav class="mobile-nav" id="mobile-nav" aria-label="Điều hướng trên điện thoại"></nav>
 <div id="toast" class="toast" role="status" hidden></div>

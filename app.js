@@ -1,3 +1,4 @@
+import {language,tr} from './studio-language.js';
 import {
   inventory,
   selectInventory,
@@ -149,7 +150,7 @@ const status = (o) =>
       ? "Chưa thu đủ"
       : "Đã thanh toán";
 const badge = (text, color = "") =>
-  `<span class="pill ${color}">${e(text)}</span>`;
+  `<span class="pill ${color}">${e(tr(text))}</span>`;
 const orderBadge = (o) =>
   badge(
     status(o),
@@ -163,12 +164,12 @@ function notify(message, error = false, undoRevision = null) {
   const box = $("#toast");
   box.replaceChildren();
   const span = document.createElement("span");
-  span.textContent = message;
+  span.textContent = tr(message);
   box.append(span);
   if (undoRevision !== null) {
     const button = document.createElement("button");
     button.className = "toast-undo";
-    button.textContent = "Hoàn tác";
+    button.textContent = tr("Hoàn tác");
     button.dataset.action = "toast-undo";
     button.dataset.revision = String(undoRevision);
     box.append(button);
@@ -213,7 +214,7 @@ const editors = createEditors({
 function showStale() {
   const b = $("#global-banner");
   b.innerHTML =
-    'Sổ đã thay đổi ở cửa sổ khác. Bản đang mở chưa được tải lại. <button class="btn small secondary" data-action="reload-data">Tải lại dữ liệu</button>';
+    `Sổ đã thay đổi ở cửa sổ khác. Bản đang mở chưa được tải lại. <button class="btn small secondary" data-action="reload-data">${tr("Tải lại dữ liệu")}</button>`;
   b.hidden = false;
 }
 function nav() {
@@ -221,17 +222,17 @@ function nav() {
     $("#" + id).innerHTML = navs
       .map(
         ([k, t]) =>
-          `<button class="nav-button ${active === k ? "active" : ""}" data-view="${k}" ${active === k ? 'aria-current="page"' : ""}>${icon(k)}<span>${t}</span></button>`,
+          `<button class="nav-button ${active === k ? "active" : ""}" data-view="${k}" ${active === k ? 'aria-current="page"' : ""}>${icon(k)}<span>${tr(t)}</span></button>`,
       )
       .join("");
   $("#crumb").textContent =
-    navs.find((x) => x[0] === active)?.[1] || "Tổng quan";
+    tr(navs.find((x) => x[0] === active)?.[1] || "Tổng quan");
 }
 function heading(title, subtitle, actions = "") {
-  return `<div class="page-heading"><div><h1>${e(title)}</h1><p class="subtitle">${e(subtitle)}</p></div><div class="heading-actions">${actions}</div></div>`;
+  return `<div class="page-heading"><div><h1>${e(tr(title))}</h1><p class="subtitle">${e(tr(subtitle))}</p></div><div class="heading-actions">${actions}</div></div>`;
 }
 function button(label, action, cls = "primary", extra = "") {
-  return `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${e(label)}</button>`;
+  return `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${e(tr(label))}</button>`;
 }
 function yearPicker() {
   return `<select id="year-picker" aria-label="Năm báo cáo">${Array.from(
@@ -248,7 +249,7 @@ function metric(label, value, note, ico, emphasis = false) {
   return `<article class="metric ${emphasis ? "emphasis" : ""}"><div class="metric-title">${e(label)}${icon(ico)}</div><div class="metric-value">${e(yen(value))}</div><div class="metric-note">${e(note)}</div></article>`;
 }
 function empty(title, text, action = "", actionLabel = "") {
-  return `<div class="empty">${icon("file")}<h3>${e(title)}</h3><p>${e(text)}</p>${action ? button(actionLabel, action) : ""}</div>`;
+  return `<div class="empty">${icon("file")}<h3>${e(title)}</h3><p>${e(tr(text))}</p>${action ? button(actionLabel, action) : ""}</div>`;
 }
 function goal(title, current, target, color = "") {
   const percent = Math.max(
@@ -279,10 +280,10 @@ function overview() {
       ? `<section class="intro-panel"><div class="intro-copy"><div class="intro-symbol">↥</div><div><h2>Mang sổ từ iPhone sang đây</h2><p>Xuất JSON từ bản SwiftUI 1.1.1, rồi nhập vào PWA. Hoặc bắt đầu một sổ mới từ sản phẩm đầu tiên.</p></div></div>${button("Nhập JSON iPhone", "import", "secondary")}</section>`
       : "") +
     `<section class="metrics">${metric("Doanh thu thuần", a.revenue, "Theo ngày bán và hoàn trong năm", "arrow")}${metric("Lợi nhuận bán hàng", a.profit, "Đã trừ giá vốn và phí gửi đơn", "wallet", true)}${metric("Tổng vốn nhập hàng", a.imports, "Tiền hàng + phí nhập trong năm", "stock")}${metric("Giá vốn đã bán", a.cogs, "Hàng chưa bán vẫn ở tồn kho", "stock")}${metric("Lương & phụ cấp", a.wages, "Theo ngày nhận lương", "clock")}</section>
-  <div class="layout-two chart-layout"><section class="panel"><div class="panel-head"><div><h2>Bán hàng & nhập hàng theo tháng</h2><p>Doanh thu, lợi nhuận và tổng vốn nhập · ${year}</p></div>${badge("円", "orange")}</div><div class="panel-body">${monthlyChart(ms, chartMonth)}</div><p class="note-strip">Vốn nhập gồm tiền hàng và phí nhập, theo ngày nhận hàng. Lợi nhuận chỉ trừ giá vốn hàng đã bán.</p></section>
-  <section class="panel"><div class="panel-head"><h2>Mục tiêu của năm</h2><button class="link-button" data-action="edit-settings">Chỉnh sửa</button></div><div class="panel-body">${goal("Thu nhập phụ", a.profit, s.sideTarget)}${goal("Lương & phụ cấp", a.wages, s.wageTarget, "green")}<p class="muted">Các mốc là mục tiêu cá nhân, không xác nhận điều kiện pháp lý.</p></div></section></div>
-  <div class="layout-two"><section class="panel"><div class="panel-head"><h2>Đơn bán gần đây</h2><button class="link-button" data-view="orders">Xem tất cả</button></div>${orderRows([...state.orders].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4))}</section><section class="panel"><div class="panel-head"><h2>Việc cần làm</h2>${badge("Toàn bộ sổ")}</div><div class="panel-body"><div class="task-row"><button class="link-button" data-action="low-stock">Hàng sắp hết (1–3 chiếc)</button><strong>${lowStock.length}</strong></div><div class="task-row"><span>Đơn chưa thu đủ</span><strong>${unpaid.length}</strong></div><div class="task-row"><span>Tiền còn phải thu</span><strong>${e(yen(sum(unpaid.map(balance))))}</strong></div><div class="task-row"><span>Đơn chờ gửi</span><strong>${state.orders.filter((o) => (o.fulfillment || "Chờ gửi") === "Chờ gửi").length}</strong></div><div class="task-row"><span>Cần hoàn tiền cho khách</span><strong>${overpaid.length}</strong></div></div></section></div>
-  <section class="panel"><div class="panel-head"><h2>Tồn kho theo giá vốn</h2>${button("Xuất CSV năm", "export-csv", "secondary small")}</div><div class="panel-body mini-stats"><div><span>Đầu năm ${year}</span><strong>${e(yen(a.openingStock))}</strong></div><div><span>Nhập trong năm</span><strong>${e(yen(a.imports))}</strong></div><div><span>Cuối năm ${year}</span><strong>${e(yen(a.closingStock))}</strong></div></div><p class="note-strip">Ngày và năm theo giờ Nhật. Cuối năm được tính từ lịch sử; không phải dự báo số tồn tương lai.</p></section>`
+  <div class="layout-two chart-layout"><section class="panel"><div class="panel-head"><div><h2>${tr("Bán hàng & nhập hàng theo tháng")}</h2><p>Doanh thu, lợi nhuận và tổng vốn nhập · ${year}</p></div>${badge("円", "orange")}</div><div class="panel-body">${monthlyChart(ms, chartMonth)}</div><p class="note-strip">Vốn nhập gồm tiền hàng và phí nhập, theo ngày nhận hàng. Lợi nhuận chỉ trừ giá vốn hàng đã bán.</p></section>
+  <section class="panel"><div class="panel-head"><h2>${tr("Mục tiêu của năm")}</h2><button class="link-button" data-action="edit-settings">Chỉnh sửa</button></div><div class="panel-body">${goal("Thu nhập phụ", a.profit, s.sideTarget)}${goal("Lương & phụ cấp", a.wages, s.wageTarget, "green")}<p class="muted">Các mốc là mục tiêu cá nhân, không xác nhận điều kiện pháp lý.</p></div></section></div>
+  <div class="layout-two"><section class="panel"><div class="panel-head"><h2>Đơn bán gần đây</h2><button class="link-button" data-view="orders">${tr("Xem tất cả")}</button></div>${orderRows([...state.orders].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4))}</section><section class="panel"><div class="panel-head"><h2>Việc cần làm</h2>${badge("Toàn bộ sổ")}</div><div class="panel-body"><div class="task-row"><button class="link-button" data-action="low-stock">${tr("Hàng sắp hết (1–3 chiếc)")}</button><strong>${lowStock.length}</strong></div><div class="task-row"><span>${tr("Đơn chưa thu đủ")}</span><strong>${unpaid.length}</strong></div><div class="task-row"><span>${tr("Tiền còn phải thu")}</span><strong>${e(yen(sum(unpaid.map(balance))))}</strong></div><div class="task-row"><span>${tr("Đơn chờ gửi")}</span><strong>${state.orders.filter((o) => (o.fulfillment || "Chờ gửi") === "Chờ gửi").length}</strong></div><div class="task-row"><span>Cần hoàn tiền cho khách</span><strong>${overpaid.length}</strong></div></div></section></div>
+  <section class="panel"><div class="panel-head"><h2>${tr("Tồn kho theo giá vốn")}</h2>${button("Xuất CSV năm", "export-csv", "secondary small")}</div><div class="panel-body mini-stats"><div><span>Đầu năm ${year}</span><strong>${e(yen(a.openingStock))}</strong></div><div><span>${tr("Nhập trong năm")}</span><strong>${e(yen(a.imports))}</strong></div><div><span>Cuối năm ${year}</span><strong>${e(yen(a.closingStock))}</strong></div></div><p class="note-strip">Ngày và năm theo giờ Nhật. Cuối năm được tính từ lịch sử; không phải dự báo số tồn tương lai.</p></section>`
   );
 }
 function more(collection, count) {
@@ -297,7 +298,7 @@ function more(collection, count) {
 }
 function orderRows(orders) {
   return orders.length
-    ? `<div class="table-wrap"><table><thead><tr><th>Khách / mã đơn</th><th>Ngày bán</th><th class="num">Tổng sau hoàn</th><th>Thanh toán</th><th>Giao hàng</th></tr></thead><tbody>${orders.map((o) => `<tr><td><button class="row-title" data-detail="orders" data-id="${e(o.id)}">${e(o.customer)}</button><span class="secondary-line">#${short(o.id)}</span></td><td class="nowrap">${day(o.date)}</td><td class="num">${e(yen(netDue(state, o)))}</td><td>${orderBadge(o)}${cmp(balance(o), "0") > 0 ? button("Thu tiền", "collect", "secondary small", `data-id="${e(o.id)}"`) : ""}</td><td>${badge(o.fulfillment || "Chờ gửi", "blue")}<form class="quick-shipping" data-id="${e(o.id)}"><input name="tracking" value="${e(o.tracking)}" placeholder="Dán mã tracking" aria-label="Tracking đơn ${short(o.id)}"><button class="btn small secondary" type="submit">Lưu mã</button>${o.fulfillment !== "Hoàn tất" ? button(nextFulfillment(o.fulfillment), "advance-shipping", "secondary small", `data-id="${e(o.id)}"`) : ""}</form></td></tr>`).join("")}</tbody></table></div>`
+    ? `<div class="table-wrap"><table><thead><tr><th>${tr("Khách / mã đơn")}</th><th>${tr("Ngày bán")}</th><th class="num">Tổng sau hoàn</th><th>${tr("Thanh toán")}</th><th>${tr("Giao hàng")}</th></tr></thead><tbody>${orders.map((o) => `<tr><td><button class="row-title" data-detail="orders" data-id="${e(o.id)}">${e(o.customer)}</button><span class="secondary-line">#${short(o.id)}</span></td><td class="nowrap">${day(o.date)}</td><td class="num">${e(yen(netDue(state, o)))}</td><td>${orderBadge(o)}${cmp(balance(o), "0") > 0 ? button("Thu tiền", "collect", "secondary small", `data-id="${e(o.id)}"`) : ""}</td><td>${badge(o.fulfillment || "Chờ gửi", "blue")}<form class="quick-shipping" data-id="${e(o.id)}"><input name="tracking" value="${e(o.tracking)}" placeholder="Dán mã tracking" aria-label="Tracking đơn ${short(o.id)}"><button class="btn small secondary" type="submit">${tr("Lưu mã")}</button>${o.fulfillment !== "Hoàn tất" ? button(nextFulfillment(o.fulfillment), "advance-shipping", "secondary small", `data-id="${e(o.id)}"`) : ""}</form></td></tr>`).join("")}</tbody></table></div>`
     : empty(
         "Chưa có đơn bán",
         "Nhập hàng vào kho rồi tạo đơn để ghi nhận doanh thu.",
@@ -345,7 +346,7 @@ function stock() {
     .slice(0, limits.products)
     .map(
       (r) =>
-        `<tr><td><button class="row-title product-title" data-detail="products" data-id="${e(r.product.id)}">${photoMarkup(r.product)}<span>${e(r.product.name)}</span></button></td><td>${e(r.product.sku)}</td><td class="num">${r.quantity}</td><td class="num">${e(yen(r.cost))}</td><td>${r.quantity > 0 ? button("Bán", "sell-product", "primary small", `data-id="${e(r.product.id)}"`) : ""}<button class="link-button" data-edit="products" data-id="${e(r.product.id)}">Sửa</button></td></tr>`,
+        `<tr><td><button class="row-title product-title" data-detail="products" data-id="${e(r.product.id)}">${photoMarkup(r.product)}<span>${e(r.product.name)}</span></button></td><td>${e(r.product.sku)}</td><td class="num">${r.quantity}</td><td class="num">${e(yen(r.cost))}</td><td>${r.quantity > 0 ? button("Bán", "sell-product", "primary small", `data-id="${e(r.product.id)}"`) : ""}<button class="link-button" data-edit="products" data-id="${e(r.product.id)}">${tr("Sửa")}</button></td></tr>`,
     )
     .join("");
   const receipts = purchases
@@ -362,7 +363,7 @@ function stock() {
       button("Thêm sản phẩm", "new-product", "secondary") +
         button("Nhập hàng", "new-purchase"),
     ) +
-    `<div class="tabs-inline"><button data-stock-mode="products" class="${stockMode === "products" ? "active" : ""}">Sản phẩm (${state.products.length})</button><button data-stock-mode="purchases" class="${stockMode === "purchases" ? "active" : ""}">Phiếu nhập (${state.purchases.length})</button></div><div class="toolbar-row"><input class="search" id="search-input" aria-label="Tìm kiếm kho" placeholder="Tìm tên, SKU hoặc nhà cung cấp…" value="${e(search)}">${stockMode === "products" ? filters : ""}</div><section class="panel">${stockMode === "products" ? (rows ? `<div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>SKU</th><th class="num">Số chiếc</th><th class="num">Giá trị tồn</th><th>Thao tác</th></tr></thead><tbody>${rows}</tbody></table></div>${more("products", products.length)}` : empty("Không có sản phẩm phù hợp", "Thử thay bộ lọc hoặc thêm sản phẩm.", "new-product", "Thêm sản phẩm")) : receipts ? `<div class="table-wrap"><table><thead><tr><th>Phiếu nhập / nhà cung cấp</th><th>Ngày</th><th>Dòng</th><th class="num">Tổng vốn</th></tr></thead><tbody>${receipts}</tbody></table></div>${more("purchases", purchases.length)}` : empty("Chưa có phiếu nhập", "Tạo phiếu để nhập hàng vào kho.", "new-purchase", "Nhập hàng")}</section>`
+    `<div class="tabs-inline"><button data-stock-mode="products" class="${stockMode === "products" ? "active" : ""}">Sản phẩm (${state.products.length})</button><button data-stock-mode="purchases" class="${stockMode === "purchases" ? "active" : ""}">Phiếu nhập (${state.purchases.length})</button></div><div class="toolbar-row"><input class="search" id="search-input" aria-label="Tìm kiếm kho" placeholder="Tìm tên, SKU hoặc nhà cung cấp…" value="${e(search)}">${stockMode === "products" ? filters : ""}</div><section class="panel">${stockMode === "products" ? (rows ? `<div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>SKU</th><th class="num">Số chiếc</th><th class="num">${tr("Giá trị tồn")}</th><th>${tr("Thao tác")}</th></tr></thead><tbody>${rows}</tbody></table></div>${more("products", products.length)}` : empty("Không có sản phẩm phù hợp", "Thử thay bộ lọc hoặc thêm sản phẩm.", "new-product", "Thêm sản phẩm")) : receipts ? `<div class="table-wrap"><table><thead><tr><th>${tr("Phiếu nhập / nhà cung cấp")}</th><th>Ngày</th><th>${tr("Dòng")}</th><th class="num">${tr("Tổng vốn")}</th></tr></thead><tbody>${receipts}</tbody></table></div>${more("purchases", purchases.length)}` : empty("Chưa có phiếu nhập", "Tạo phiếu để nhập hàng vào kho.", "new-purchase", "Nhập hàng")}</section>`
   );
 }
 function orders() {
@@ -398,7 +399,7 @@ function orders() {
       )
       .join(
         "",
-      )}</select></div><section class="panel"><div class="panel-head"><h2>Danh sách đơn</h2>${badge(found.length + " đơn")}</div>${orderRows(found.slice(0, limits.orders))}${more("orders", found.length)}</section>`
+      )}</select></div><section class="panel"><div class="panel-head"><h2>${tr("Danh sách đơn")}</h2>${badge(found.length + " đơn")}</div>${orderRows(found.slice(0, limits.orders))}${more("orders", found.length)}</section>`
   );
 }
 function finance() {
@@ -413,9 +414,9 @@ function finance() {
       button("Chuyển nội bộ", "new-transfer", "secondary") +
         button("Ghi lương", "new-wage"),
     ) +
-    `<div class="tabs-inline"><button data-finance-mode="wages" class="${financeMode === "wages" ? "active" : ""}">Lương siêu thị</button><button data-finance-mode="cash" class="${financeMode === "cash" ? "active" : ""}">Dòng tiền</button></div><section class="panel">` +
+    `<div class="tabs-inline"><button data-finance-mode="wages" class="${financeMode === "wages" ? "active" : ""}">${tr("Lương siêu thị")}</button><button data-finance-mode="cash" class="${financeMode === "cash" ? "active" : ""}">Dòng tiền</button></div><section class="panel">` +
     (entries.length
-      ? `<div class="table-wrap"><table><thead><tr><th>Ngày</th><th>${financeMode === "wages" ? "Kỳ lương / ghi chú" : "Loại và tài khoản"}</th><th>${financeMode === "wages" ? "Giờ × đơn giá" : "Tiền gốc"}</th><th class="num">${financeMode === "wages" ? "Lương gộp" : "Quy đổi JPY"}</th><th></th></tr></thead><tbody>${entries.map((x) => `<tr><td>${day(x.date)}</td><td><button class="row-title" data-detail="${financeMode}" data-id="${e(x.id)}">${e(financeMode === "wages" ? x.note || "Bản ghi lương" : x.kind)}</button>${financeMode === "cash" ? `<span class="secondary-line">${e(x.account)}${x.destination ? " · " + e(x.destination) : ""}</span>` : ""}</td><td>${financeMode === "wages" ? e(x.hours) + " giờ × " + e(yen(x.rate)) : e(x.amount) + " " + e(x.currency)}</td><td class="num">${e(yen(financeMode === "wages" ? wageTotal(x) : cashJPY(x)))}</td><td><button class="link-button" data-edit="${financeMode}" data-id="${e(x.id)}">Sửa</button></td></tr>`).join("")}</tbody></table></div>`
+      ? `<div class="table-wrap"><table><thead><tr><th>Ngày</th><th>${financeMode === "wages" ? "Kỳ lương / ghi chú" : "Loại và tài khoản"}</th><th>${financeMode === "wages" ? "Giờ × đơn giá" : "Tiền gốc"}</th><th class="num">${financeMode === "wages" ? "Lương gộp" : "Quy đổi JPY"}</th><th></th></tr></thead><tbody>${entries.map((x) => `<tr><td>${day(x.date)}</td><td><button class="row-title" data-detail="${financeMode}" data-id="${e(x.id)}">${e(financeMode === "wages" ? x.note || "Bản ghi lương" : x.kind)}</button>${financeMode === "cash" ? `<span class="secondary-line">${e(x.account)}${x.destination ? " · " + e(x.destination) : ""}</span>` : ""}</td><td>${financeMode === "wages" ? e(x.hours) + " giờ × " + e(yen(x.rate)) : e(x.amount) + " " + e(x.currency)}</td><td class="num">${e(yen(financeMode === "wages" ? wageTotal(x) : cashJPY(x)))}</td><td><button class="link-button" data-edit="${financeMode}" data-id="${e(x.id)}">${tr("Sửa")}</button></td></tr>`).join("")}</tbody></table></div>`
       : empty(
           financeMode === "wages" ? "Chưa ghi lương" : "Chưa có dòng tiền",
           financeMode === "wages"
@@ -435,7 +436,7 @@ function settings() {
       "Giữ sổ an toàn và đặt các giá trị phù hợp với bạn.",
       button("Hướng dẫn", "help", "secondary"),
     ) +
-    `<div class="settings-grid"><div><section class="panel"><div class="panel-head"><h2>Giá & mục tiêu</h2><button class="link-button" data-action="edit-settings">Chỉnh sửa</button></div><div class="panel-body"><div class="task-row"><span>Letter Pack Light</span><strong>${e(yen(s.light))}</strong></div><div class="task-row"><span>Letter Pack Plus</span><strong>${e(yen(s.plus))}</strong></div><div class="task-row"><span>Lương mặc định / giờ</span><strong>${e(yen(s.wageRate))}</strong></div><div class="task-row"><span>Mục tiêu thu nhập phụ</span><strong>${e(yen(s.sideTarget))}</strong></div><div class="task-row"><span>Mục tiêu lương</span><strong>${e(yen(s.wageTarget))}</strong></div><div class="task-row"><span>Mục tiêu bảo hiểm</span><strong>${e(yen(s.insuranceTarget))}</strong></div><p class="muted spacer-top">Mức mặc định chỉ áp dụng chứng từ mới.</p></div></section><section class="panel"><div class="panel-head"><h2>Cài PWA & dùng ngoại tuyến</h2></div><div class="panel-body"><p>Trên iPhone, mở địa chỉ này bằng Safari, bấm Chia sẻ rồi Thêm vào Màn hình chính và bật Mở dưới dạng ứng dụng nếu được hỏi.</p><p class="muted">Mở app từ biểu tượng đã thêm, tải đầy đủ một lần khi có mạng. Sau đó thử bật chế độ máy bay và mở lại trước khi sử dụng thật.</p><div class="settings-actions">${button("Kiểm tra bản cập nhật", "check-update", "secondary")}${button("Xin giữ dữ liệu lâu dài", "persist-storage", "secondary")}</div></div></section></div><div><section class="panel"><div class="panel-head"><h2>Dữ liệu trên thiết bị này</h2>${badge("IndexedDB", "green")}</div><div class="panel-body"><p class="muted">${meta.lastBackupAt ? "Xuất tệp gần nhất: " + day(meta.lastBackupAt) : "Bạn chưa xuất bản sao lưu trên thiết bị này."}</p><div class="settings-actions">${button("Sao lưu đầy đủ ZIP (có ảnh)", "export-full", "primary")}${button("Xuất JSON dữ liệu (không ảnh)", "export", "secondary")}${button("Nhập ZIP / JSON", "import", "secondary")}${button("Hoàn tác lần ghi gần nhất", "undo", "secondary", meta.hasPrevious ? "" : "disabled")}${button("Xuất báo cáo CSV năm " + year, "export-csv", "secondary")}${button("Lịch sử thay đổi", "history", "secondary")}</div><div class="warning-box spacer-top">Dữ liệu không tự chuyển giữa Mac, Safari và biểu tượng PWA. Xóa dữ liệu trang web hoặc mất thiết bị có thể làm mất sổ. Hãy giữ ZIP có ảnh ngoài app. JSON chỉ chứa dữ liệu số.</div></div></section><section class="panel"><div class="panel-head"><h2>Bắt đầu lại</h2></div><div class="panel-body"><p class="muted">Dọn đồng thời các giao dịch thử đang liên kết với nhau, hoặc xóa hết về mặc định.</p>${button("Xóa dữ liệu / về ban đầu", "reset", "danger")}${state.products.length === 0 && state.orders.length === 0 ? `<div class="spacer-top">${button("Thử bằng dữ liệu mẫu", "demo", "secondary")}</div>` : ""}</div></section></div></div>`
+    `<div class="settings-grid"><div><section class="panel"><div class="panel-head"><h2>${tr("Giá & mục tiêu")}</h2><button class="link-button" data-action="edit-settings">Chỉnh sửa</button></div><div class="panel-body"><div class="task-row"><span>Letter Pack Light</span><strong>${e(yen(s.light))}</strong></div><div class="task-row"><span>Letter Pack Plus</span><strong>${e(yen(s.plus))}</strong></div><div class="task-row"><span>${tr("Lương mặc định / giờ")}</span><strong>${e(yen(s.wageRate))}</strong></div><div class="task-row"><span>Mục tiêu thu nhập phụ</span><strong>${e(yen(s.sideTarget))}</strong></div><div class="task-row"><span>Mục tiêu lương</span><strong>${e(yen(s.wageTarget))}</strong></div><div class="task-row"><span>${tr("Mục tiêu bảo hiểm")}</span><strong>${e(yen(s.insuranceTarget))}</strong></div><p class="muted spacer-top">Mức mặc định chỉ áp dụng chứng từ mới.</p></div></section><section class="panel"><div class="panel-head"><h2>${tr("Cài PWA & dùng ngoại tuyến")}</h2></div><div class="panel-body"><p>Trên iPhone, mở địa chỉ này bằng Safari, bấm Chia sẻ rồi Thêm vào Màn hình chính và bật Mở dưới dạng ứng dụng nếu được hỏi.</p><p class="muted">Mở app từ biểu tượng đã thêm, tải đầy đủ một lần khi có mạng. Sau đó thử bật chế độ máy bay và mở lại trước khi sử dụng thật.</p><div class="settings-actions">${button("Kiểm tra bản cập nhật", "check-update", "secondary")}${button("Xin giữ dữ liệu lâu dài", "persist-storage", "secondary")}</div></div></section></div><div><section class="panel"><div class="panel-head"><h2>Dữ liệu trên thiết bị này</h2>${badge("IndexedDB", "green")}</div><div class="panel-body"><p class="muted">${meta.lastBackupAt ? "Xuất tệp gần nhất: " + day(meta.lastBackupAt) : "Bạn chưa xuất bản sao lưu trên thiết bị này."}</p><div class="settings-actions">${button("Sao lưu đầy đủ ZIP (có ảnh)", "export-full", "primary")}${button("Xuất JSON dữ liệu (không ảnh)", "export", "secondary")}${button("Nhập ZIP / JSON", "import", "secondary")}${button("Hoàn tác lần ghi gần nhất", "undo", "secondary", meta.hasPrevious ? "" : "disabled")}${button("Xuất báo cáo CSV năm " + year, "export-csv", "secondary")}${button("Lịch sử thay đổi", "history", "secondary")}</div><div class="warning-box spacer-top">Dữ liệu không tự chuyển giữa Mac, Safari và biểu tượng PWA. Xóa dữ liệu trang web hoặc mất thiết bị có thể làm mất sổ. Hãy giữ ZIP có ảnh ngoài app. JSON chỉ chứa dữ liệu số.</div></div></section><section class="panel"><div class="panel-head"><h2>${tr("Bắt đầu lại")}</h2></div><div class="panel-body"><p class="muted">Dọn đồng thời các giao dịch thử đang liên kết với nhau, hoặc xóa hết về mặc định.</p>${button("Xóa dữ liệu / về ban đầu", "reset", "danger")}${state.products.length === 0 && state.orders.length === 0 ? `<div class="spacer-top">${button("Thử bằng dữ liệu mẫu", "demo", "secondary")}</div>` : ""}</div></section></div></div>`
   );
 }
 function render() {
@@ -509,7 +510,7 @@ function changeView(view) {
   window.scrollTo(0, 0);
 }
 function showDialog(dialog, title, body, actions = "") {
-  dialog.innerHTML = `<div class="dialog-head"><h2>${e(title)}</h2><button type="button" data-close-dialog>Đóng</button></div><div class="dialog-body">${body}</div>${actions ? `<div class="dialog-actions">${actions}</div>` : ""}`;
+  dialog.innerHTML = `<div class="dialog-head"><h2>${e(tr(title))}</h2><button type="button" data-close-dialog>${tr("Đóng")}</button></div><div class="dialog-body">${body}</div>${actions ? `<div class="dialog-actions">${actions}</div>` : ""}`;
   dialog.querySelector("[data-close-dialog]").onclick = () => dialog.close();
   if (!dialog.open) dialog.showModal();
 }
@@ -519,8 +520,8 @@ async function confirmBox(title, text, label = "Xác nhận", danger = false) {
     showDialog(
       d,
       title,
-      `<p>${e(text)}</p>`,
-      `<button class="btn secondary" data-no>Giữ nguyên</button><button class="btn ${danger ? "danger" : "primary"}" data-yes>${e(label)}</button>`,
+      `<p>${e(tr(text))}</p>`,
+      `<button class="btn secondary" data-no>${tr("Giữ nguyên")}</button><button class="btn ${danger ? "danger" : "primary"}" data-yes>${e(tr(label))}</button>`,
     );
     let done = false;
     const finish = (x) => {
@@ -578,11 +579,11 @@ function details(c, id) {
   if (c === "products") {
     title = r.name;
     const lots = state.lots.filter((l) => l.productID === id);
-    body = `<div class="product-detail-photo">${photoMarkup(r, true)}</div><p class="muted">SKU ${e(r.sku)}</p>${detailActions(c, r)}<h3 class="spacer-top">Các lô nhập</h3>${lots.map((l) => `<div class="detail-item"><div><strong>Lô #${short(l.id)}</strong><p>${day(l.date)} · nhập ${l.quantity}, còn ${available(state, l.id, new Date().toISOString())}</p></div><strong>${e(yen(div(l.totalCost, l.quantity)))}/chiếc</strong></div>`).join("") || '<p class="muted">Chưa có lô nhập.</p>'}`;
+    body = `<div class="product-detail-photo">${photoMarkup(r, true)}</div><p class="muted">SKU ${e(r.sku)}</p>${detailActions(c, r)}<h3 class="spacer-top">Các lô nhập</h3>${lots.map((l) => `<div class="detail-item"><div><strong>Lô #${short(l.id)}</strong><p>${day(l.date)} · nhập ${l.quantity}, còn ${available(state, l.id, new Date().toISOString())}</p></div><strong>${e(yen(div(l.totalCost, l.quantity)))}/chiếc</strong></div>`).join("") || '<p class="muted">${tr("Chưa có lô nhập.")}</p>'}`;
   }
   if (c === "purchases") {
     title = "Phiếu nhập #" + short(id);
-    body = `<p>${e(r.note || "Không ghi chú")}</p><p class="muted">${day(r.date)} · Chia phí theo ${e(r.allocation)}</p>${detailActions(c, r)}<div class="detail-summary spacer-top"><div><span>Phí nhập chung</span><strong>${e(yen(r.freightJPY))}</strong></div><div><span>Tổng giá vốn</span><strong>${e(yen(sum(state.lots.filter((l) => l.purchaseID === id).map((l) => l.totalCost))))}</strong></div></div><h3>Mặt hàng sau phân bổ</h3>${r.lines
+    body = `<p>${e(r.note || "Không ghi chú")}</p><p class="muted">${day(r.date)} · Chia phí theo ${e(r.allocation)}</p>${detailActions(c, r)}<div class="detail-summary spacer-top"><div><span>Phí nhập chung</span><strong>${e(yen(r.freightJPY))}</strong></div><div><span>${tr("Tổng giá vốn")}</span><strong>${e(yen(sum(state.lots.filter((l) => l.purchaseID === id).map((l) => l.totalCost))))}</strong></div></div><h3>${tr("Mặt hàng sau phân bổ")}</h3>${r.lines
       .map((l, i) => {
         const lot = state.lots.filter((x) => x.purchaseID === id)[i];
         return `<div class="detail-item"><div><strong>${e(productName(state, l.productID))}</strong><p>${l.quantity} chiếc · ${l.priceMode === "total" ? "tổng tiền" : "đơn giá/chiếc"} ${e(groupNumber(l.priceMode === "total" ? l.lineTotal : l.price))} ${e(l.currency)} · FX ${e(l.fx)}</p></div><strong>${lot ? e(yen(div(lot.totalCost, lot.quantity))) : ""}/chiếc</strong></div>`;
@@ -591,31 +592,31 @@ function details(c, id) {
   }
   if (c === "orders") {
     title = "Đơn #" + short(id);
-    body = `<p><strong>${e(r.customer)}</strong> · ${day(r.date)}</p><div class="detail-summary"><div><span>Khách phải trả sau hoàn</span><strong>${e(yen(netDue(state, r)))}</strong></div><div><span>Tiền thu ròng</span><strong>${e(yen(paid(state, r)))}</strong></div><div><span>${cmp(balance(r), "0") < 0 ? "Cần trả khách" : "Còn phải thu"}</span><strong>${e(yen(cmp(balance(r), "0") < 0 ? sub("0", balance(r)) : balance(r)))}</strong></div></div>${orderBadge(r)}<div class="detail-actions">${button("Thu tiền", "collect", "primary", `data-id="${e(id)}" ${cmp(balance(r), "0") <= 0 ? "disabled" : ""}`)}${button("Ghi hoàn hàng", "refund", "secondary", `data-id="${e(id)}"`)}${button("Chi hoàn tiền", "payout", "secondary", `data-id="${e(id)}"`)}</div><h3 class="spacer-top">Mặt hàng</h3>${r.lines.map((l) => `<div class="detail-item"><div><strong>${e(productName(state, state.lots.find((x) => x.id === l.lotID)?.productID))}</strong><p>Lô #${short(l.lotID)} · ${l.quantity} chiếc</p></div><strong>${e(yen(l.unitPrice))}/chiếc</strong></div>`).join("")}<div class="detail-list"><h3>Gửi hàng</h3><p class="muted">${e(r.shippingMethod)} · phí gửi ${e(yen(r.shippingCost))} · thu khách ${e(yen(r.shippingCharged))}</p><form id="shipping-form" data-id="${e(id)}"><div class="form-grid"><label class="field">Trạng thái<select name="fulfillment">${["Chờ gửi", "Đã gửi", "Hoàn tất"].map((t) => `<option ${t === (r.fulfillment || "Chờ gửi") ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="field">Mã theo dõi<input name="tracking" value="${e(r.tracking)}"></label></div><button class="btn secondary small spacer-top" type="submit">Lưu việc gửi hàng</button></form></div><div class="detail-list"><h3>Thanh toán</h3>${
+    body = `<p><strong>${e(r.customer)}</strong> · ${day(r.date)}</p><div class="detail-summary"><div><span>${tr("Khách phải trả sau hoàn")}</span><strong>${e(yen(netDue(state, r)))}</strong></div><div><span>${tr("Tiền thu ròng")}</span><strong>${e(yen(paid(state, r)))}</strong></div><div><span>${cmp(balance(r), "0") < 0 ? "Cần trả khách" : "Còn phải thu"}</span><strong>${e(yen(cmp(balance(r), "0") < 0 ? sub("0", balance(r)) : balance(r)))}</strong></div></div>${orderBadge(r)}<div class="detail-actions">${button("Thu tiền", "collect", "primary", `data-id="${e(id)}" ${cmp(balance(r), "0") <= 0 ? "disabled" : ""}`)}${button("Ghi hoàn hàng", "refund", "secondary", `data-id="${e(id)}"`)}${button("Chi hoàn tiền", "payout", "secondary", `data-id="${e(id)}"`)}</div><h3 class="spacer-top">${tr("Mặt hàng")}</h3>${r.lines.map((l) => `<div class="detail-item"><div><strong>${e(productName(state, state.lots.find((x) => x.id === l.lotID)?.productID))}</strong><p>Lô #${short(l.lotID)} · ${l.quantity} chiếc</p></div><strong>${e(yen(l.unitPrice))}/chiếc</strong></div>`).join("")}<div class="detail-list"><h3>${tr("Gửi hàng")}</h3><p class="muted">${e(r.shippingMethod)} · phí gửi ${e(yen(r.shippingCost))} · thu khách ${e(yen(r.shippingCharged))}</p><form id="shipping-form" data-id="${e(id)}"><div class="form-grid"><label class="field">${tr("Trạng thái")}<select name="fulfillment">${["Chờ gửi", "Đã gửi", "Hoàn tất"].map((t) => `<option ${t === (r.fulfillment || "Chờ gửi") ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="field">${tr("Mã theo dõi")}<input name="tracking" value="${e(r.tracking)}"></label></div><button class="btn secondary small spacer-top" type="submit">${tr("Lưu việc gửi hàng")}</button></form></div><div class="detail-list"><h3>${tr("Thanh toán")}</h3>${
       state.cash
         .filter((x) => x.orderID === id)
         .map(
           (x) =>
-            `<div class="detail-item"><div><strong>${e(x.kind)} · ${e(x.account)}</strong><p>${day(x.date)} · ${e(yen(cashJPY(x)))}</p></div><button class="link-button" data-detail="cash" data-id="${e(x.id)}">Xem / sửa</button></div>`,
+            `<div class="detail-item"><div><strong>${e(x.kind)} · ${e(x.account)}</strong><p>${day(x.date)} · ${e(yen(cashJPY(x)))}</p></div><button class="link-button" data-detail="cash" data-id="${e(x.id)}">${tr("Xem / sửa")}</button></div>`,
         )
-        .join("") || '<p class="muted">Chưa ghi nhận tiền.</p>'
-    }</div><div class="detail-list"><h3>Phiếu hoàn</h3>${
+        .join("") || '<p class="muted">${tr("Chưa ghi nhận tiền.")}</p>'
+    }</div><div class="detail-list"><h3>${tr("Phiếu hoàn")}</h3>${
       state.refunds
         .filter((x) => x.orderID === id)
         .map(
           (x) =>
-            `<div class="detail-item"><div><strong>${x.quantity} chiếc · ${e(yen(x.amount))}</strong><p>${day(x.date)} · ${x.restock ? "Nhập lại kho" : "Không nhập kho"}</p></div><button class="link-button" data-detail="refunds" data-id="${e(x.id)}">Xem / sửa</button></div>`,
+            `<div class="detail-item"><div><strong>${x.quantity} chiếc · ${e(yen(x.amount))}</strong><p>${day(x.date)} · ${x.restock ? "Nhập lại kho" : "Không nhập kho"}</p></div><button class="link-button" data-detail="refunds" data-id="${e(x.id)}">${tr("Xem / sửa")}</button></div>`,
         )
-        .join("") || '<p class="muted">Chưa có phiếu hoàn.</p>'
-    }</div><div class="detail-list"><h3>Sửa sai đơn</h3>${detailActions(c, r)}</div>`;
+        .join("") || '<p class="muted">${tr("Chưa có phiếu hoàn.")}</p>'
+    }</div><div class="detail-list"><h3>${tr("Sửa sai đơn")}</h3>${detailActions(c, r)}</div>`;
   }
   if (c === "wages") {
     title = "Chi tiết lương";
-    body = `<p>${day(r.date)} · ${e(r.note || "Không ghi chú")}</p><div class="detail-summary"><div><span>Giờ × đơn giá</span><strong>${e(r.hours)} × ${e(yen(r.rate))}</strong></div><div><span>Phụ cấp</span><strong>${e(yen(r.allowance))}</strong></div><div><span>Lương gộp</span><strong>${e(yen(wageTotal(r)))}</strong></div></div>${detailActions(c, r)}`;
+    body = `<p>${day(r.date)} · ${e(r.note || "Không ghi chú")}</p><div class="detail-summary"><div><span>Giờ × đơn giá</span><strong>${e(r.hours)} × ${e(yen(r.rate))}</strong></div><div><span>${tr("Phụ cấp")}</span><strong>${e(yen(r.allowance))}</strong></div><div><span>Lương gộp</span><strong>${e(yen(wageTotal(r)))}</strong></div></div>${detailActions(c, r)}`;
   }
   if (c === "cash") {
     title = r.kind;
-    body = `<dl class="detail-meta"><div><dt>Ngày</dt><dd>${day(r.date)}</dd></div><div><dt>Tài khoản</dt><dd>${e(r.account)}${r.destination ? " · " + e(r.destination) : ""}</dd></div><div><dt>Số tiền gốc</dt><dd>${e(r.amount)} ${e(r.currency)}</dd></div><div><dt>Quy đổi</dt><dd>${e(yen(cashJPY(r)))}</dd></div></dl><p>${e(r.note)}</p>${r.orderID ? `<button class="link-button" data-detail="orders" data-id="${e(r.orderID)}">Mở đơn #${short(r.orderID)}</button>` : ""}${detailActions(c, r)}<p class="muted">Sửa/xóa tiền thu có thể bị chặn nếu khoản chi hoàn đang phụ thuộc.</p>`;
+    body = `<dl class="detail-meta"><div><dt>Ngày</dt><dd>${day(r.date)}</dd></div><div><dt>Tài khoản</dt><dd>${e(r.account)}${r.destination ? " · " + e(r.destination) : ""}</dd></div><div><dt>${tr("Số tiền gốc")}</dt><dd>${e(r.amount)} ${e(r.currency)}</dd></div><div><dt>${tr("Quy đổi")}</dt><dd>${e(yen(cashJPY(r)))}</dd></div></dl><p>${e(r.note)}</p>${r.orderID ? `<button class="link-button" data-detail="orders" data-id="${e(r.orderID)}">Mở đơn #${short(r.orderID)}</button>` : ""}${detailActions(c, r)}<p class="muted">Sửa/xóa tiền thu có thể bị chặn nếu khoản chi hoàn đang phụ thuộc.</p>`;
   }
   if (c === "refunds") {
     title = "Phiếu hoàn";
@@ -673,7 +674,7 @@ function backupReminder() {
       Date.now() - meta.lastFullBackupAt > 7 * 86400000);
   box.hidden = !due;
   if (due)
-    box.innerHTML = `${meta.lastFullBackupAt ? "Có " + changes + " lần thay đổi kể từ lần tạo backup đầy đủ." : "Bạn chưa tạo backup đầy đủ trên thiết bị này."} <button class="btn small secondary" data-action="export-full">Sao lưu / chia sẻ ZIP</button>`;
+    box.innerHTML = `${meta.lastFullBackupAt ? "Có " + changes + " lần thay đổi kể từ lần tạo backup đầy đủ." : "Bạn chưa tạo backup đầy đủ trên thiết bị này."} <button class="btn small secondary" data-action="export-full">${tr("Sao lưu / chia sẻ ZIP")}</button>`;
 }
 async function exportJSON() {
   const photos = state.products.some((p) => p.imageId);
@@ -846,8 +847,8 @@ function reset() {
   showDialog(
     d,
     "Dọn dữ liệu / về ban đầu",
-    `<div class="warning-box">Thao tác này xóa cùng lúc các lô, đơn, thu tiền, hoàn hàng và lương trong sổ trên trình duyệt này. Không cần xóa theo thứ tự phụ thuộc.</div><p class="muted spacer-top">Có ${state.products.length} sản phẩm, ${state.orders.length} đơn và ${state.wages.length} bản ghi lương. Nên xuất JSON trước khi tiếp tục.</p><label class="check-line"><input id="keep-catalog" type="checkbox"><span>Giữ sản phẩm và cài đặt. Tồn kho vẫn về 0.</span></label><label class="field">Nhập XOA để xác nhận<input id="reset-word" autocomplete="off" placeholder="XOA"></label><p class="muted spacer-top">Bản trước được giữ để hoàn tác một bước, cho đến lần ghi tiếp theo. Đây không phải xóa bảo mật vĩnh viễn; tệp JSON ngoài app vẫn giữ.</p>`,
-    `<button class="btn secondary" data-no>Giữ nguyên</button><button class="btn danger" id="reset-confirm" disabled>Xác nhận xóa dữ liệu</button>`,
+    `<div class="warning-box">Thao tác này xóa cùng lúc các lô, đơn, thu tiền, hoàn hàng và lương trong sổ trên trình duyệt này. Không cần xóa theo thứ tự phụ thuộc.</div><p class="muted spacer-top">Có ${state.products.length} sản phẩm, ${state.orders.length} đơn và ${state.wages.length} bản ghi lương. Nên xuất JSON trước khi tiếp tục.</p><label class="check-line"><input id="keep-catalog" type="checkbox"><span>Giữ sản phẩm và cài đặt. Tồn kho vẫn về 0.</span></label><label class="field">${tr("Nhập XOA để xác nhận")}<input id="reset-word" autocomplete="off" placeholder="XOA"></label><p class="muted spacer-top">Bản trước được giữ để hoàn tác một bước, cho đến lần ghi tiếp theo. Đây không phải xóa bảo mật vĩnh viễn; tệp JSON ngoài app vẫn giữ.</p>`,
+    `<button class="btn secondary" data-no>${tr("Giữ nguyên")}</button><button class="btn danger" id="reset-confirm" disabled>${tr("Xác nhận xóa dữ liệu")}</button>`,
   );
   const word = d.querySelector("#reset-word"),
     yes = d.querySelector("#reset-confirm");
@@ -1396,8 +1397,19 @@ try {
     document.body.classList.remove("locked");
     $("#unlock-screen").hidden = true;
     $("#main").innerHTML =
-      `<div class="error-page"><h1>Chưa mở được dữ liệu</h1><p>${e(err.message)}</p><p class="muted">Giữ nguyên dữ liệu trang web. Kiểm tra dung lượng rồi thử mở lại.</p><button class="btn secondary" id="retry-open">Thử mở lại</button></div>`;
+      `<div class="error-page"><h1>Chưa mở được dữ liệu</h1><p>${e(err.message)}</p><p class="muted">Giữ nguyên dữ liệu trang web. Kiểm tra dung lượng rồi thử mở lại.</p><button class="btn secondary" id="retry-open">${tr("Thử mở lại")}</button></div>`;
     $("#retry-open").onclick = () => location.reload();
     $("#connection").textContent = "Chưa sẵn sàng";
+  }
+}
+
+if (language() === 'ja') {
+  for(const element of document.querySelectorAll('[data-ui-label]')){
+    const translated=tr(element.dataset.uiLabel);
+    if(element.childElementCount===0)element.textContent=translated;
+  }
+  for(const element of document.querySelectorAll('[aria-label]')){
+    const label=element.getAttribute('aria-label');
+    element.setAttribute('aria-label',tr(label));
   }
 }

@@ -97,3 +97,9 @@ body.dark{--bg:#211d23;--panel:#2b262d;--ink:#f4ede8;--muted:#aaa0ab;--line:#3a3
 .quick-product { padding-block: .8rem; border-bottom: 1px solid var(--line); }
 .quick-product-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: .55rem; }
 .quick-product-fields input { min-width: 0; width: 100%; }
+
+.brand .logo-dark,html.dark .brand .logo-light{display:none}
+html.dark .brand .logo-dark{display:block}
+html.dark .brand{background:var(--sidebar)}
+html.dark .demo-pill{background:#392e3c;color:#f4eaf0}
+html.dark .demo-pill .status-dot{background:#86d4ac}

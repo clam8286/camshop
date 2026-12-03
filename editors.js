@@ -1,3 +1,4 @@
+import {tr} from './studio-language.js';
 import { cashOrderCandidates } from "./workflows.js";
 import {
   purchaseDefaults,
@@ -89,20 +90,20 @@ function quantityValue(scope, name = "quantity") {
   return result;
 }
 const input = (name, label, value = "", options = {}) =>
-  `<label class="field ${options.wide ? "wide" : ""}"><span>${escapeHTML(label)}</span><input name="${escapeHTML(name)}" type="${options.type || "text"}" value="${escapeHTML(value)}" ${options.required === false ? "" : "required"} ${options.decimal ? 'inputmode="decimal" enterkeyhint="next"' : ""} ${options.integer ? 'inputmode="numeric" enterkeyhint="next"' : ""} ${options.type === "date" ? `max="${today()}"` : ""} ${options.placeholder ? `placeholder="${escapeHTML(options.placeholder)}"` : ""} autocomplete="off">${options.hint ? `<small class="muted">${escapeHTML(options.hint)}</small>` : ""}</label>`;
+  `<label class="field ${options.wide ? "wide" : ""}"><span>${escapeHTML(tr(label))}</span><input name="${escapeHTML(name)}" type="${options.type || "text"}" value="${escapeHTML(value)}" ${options.required === false ? "" : "required"} ${options.decimal ? 'inputmode="decimal" enterkeyhint="next"' : ""} ${options.integer ? 'inputmode="numeric" enterkeyhint="next"' : ""} ${options.type === "date" ? `max="${today()}"` : ""} ${options.placeholder ? `placeholder="${escapeHTML(tr(options.placeholder))}"` : ""} autocomplete="off">${options.hint ? `<small class="muted">${escapeHTML(tr(options.hint))}</small>` : ""}</label>`;
 const select = (name, label, value, options, wide = false) =>
-  `<label class="field ${wide ? "wide" : ""}"><span>${escapeHTML(label)}</span><select name="${escapeHTML(name)}" required>${options
+  `<label class="field ${wide ? "wide" : ""}"><span>${escapeHTML(tr(label))}</span><select name="${escapeHTML(name)}" required>${options
     .map((option) => {
       const [v, title] = Array.isArray(option) ? option : [option, option];
-      return `<option value="${escapeHTML(v)}" ${String(value ?? "") === String(v) ? "selected" : ""}>${escapeHTML(title)}</option>`;
+      return `<option value="${escapeHTML(v)}" ${String(value ?? "") === String(v) ? "selected" : ""}>${escapeHTML(typeof option==='string' || title!==v ? tr(title) : title)}</option>`;
     })
     .join("")}</select></label>`;
 const section = (title, body, help = "") =>
-  `<section class="form-section"><h3>${escapeHTML(title)}</h3>${help ? `<p class="muted">${escapeHTML(help)}</p>` : ""}<div class="form-grid">${body}</div></section>`;
+  `<section class="form-section"><h3>${escapeHTML(tr(title))}</h3>${help ? `<p class="muted">${escapeHTML(tr(help))}</p>` : ""}<div class="form-grid">${body}</div></section>`;
 const moneyInput = (name, label, value = "0", hint = "") =>
   input(name, label, value, { decimal: true, hint });
 const purchaseMoney = (name, label, value = "", hint = "") =>
-  `<label class="field"><span>${escapeHTML(label)}</span><input name="${name}" data-grouped inputmode="decimal" enterkeyhint="next" value="${escapeHTML(value === "" ? "" : groupNumber(value))}" autocomplete="off" required>${hint ? `<small class="muted">${escapeHTML(hint)}</small>` : ""}</label>`;
+  `<label class="field"><span>${escapeHTML(tr(label))}</span><input name="${name}" data-grouped inputmode="decimal" enterkeyhint="next" value="${escapeHTML(value === "" ? "" : groupNumber(value))}" autocomplete="off" required>${hint ? `<small class="muted">${escapeHTML(tr(hint))}</small>` : ""}</label>`;
 const currencyOptions = ["JPY", "VND"];
 const shippingOptions = [
   ["Letter Pack Light", "レターパックライト"],
@@ -207,7 +208,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
         ["total", "Tổng tiền cả dòng hàng"],
         ["unit", "Đơn giá một chiếc"],
       ],
-    )}${purchaseMoney("purchaseAmount", mode === "total" ? "Tổng tiền dòng hàng" : "Đơn giá một chiếc", mode === "total" ? (line.lineTotal ?? "") : (line.price ?? ""), "Dấu chấm chia hàng nghìn; dùng dấu phẩy cho phần lẻ.")}<div class="money-context wide"><span class="pill" data-currency-label></span><p class="amount-words" data-amount-words></p></div><label class="check-line wide"><input type="checkbox" name="customCurrency" ${custom ? "checked" : ""}><span>Tiền tệ / tỷ giá riêng cho dòng này</span></label><div class="wide form-grid" data-line-custom>${select("currency", "Tiền riêng", currency, currencyOptions)}<div data-fx>${purchaseMoney("fx", "Tỷ giá riêng: VND cho 1 JPY", fx)}</div></div><div class="wide line-estimate" data-line-estimate aria-live="polite"></div></div><button type="button" class="btn danger small" data-action="remove-line">Bỏ dòng</button></div>`;
+    )}${purchaseMoney("purchaseAmount", mode === "total" ? "Tổng tiền dòng hàng" : "Đơn giá một chiếc", mode === "total" ? (line.lineTotal ?? "") : (line.price ?? ""), "Dấu chấm chia hàng nghìn; dùng dấu phẩy cho phần lẻ.")}<div class="money-context wide"><span class="pill" data-currency-label></span><p class="amount-words" data-amount-words></p></div><label class="check-line wide"><input type="checkbox" name="customCurrency" ${custom ? "checked" : ""}><span>${tr("Tiền tệ / tỷ giá riêng cho dòng này")}</span></label><div class="wide form-grid" data-line-custom>${select("currency", "Tiền riêng", currency, currencyOptions)}<div data-fx>${purchaseMoney("fx", "Tỷ giá riêng: VND cho 1 JPY", fx)}</div></div><div class="wide line-estimate" data-line-estimate aria-live="polite"></div></div><button type="button" class="btn danger small" data-action="remove-line">${tr("Bỏ dòng")}</button></div>`;
   }
   function commonPurchase(form) {
     return {
@@ -341,14 +342,14 @@ export function createEditors({ getState, commit, notify, confirm }) {
         lots = purchaseLots(getState(), item),
         goods = item.lines.reduce((n, l) => add(n, lineBaseJPY(l)), "0"),
         total = lots.reduce((n, l) => add(n, l.totalCost), "0");
-      box.innerHTML = `<div><span>Tiền hàng</span><strong>${escapeHTML(formatJPY(goods))}</strong></div><div><span>Phí nhập chung</span><strong>${escapeHTML(formatJPY(item.freightJPY))}</strong></div><div><span>Tổng vốn · ${item.lines.reduce((n, l) => n + l.quantity, 0)} chiếc</span><strong>${escapeHTML(formatJPY(total))}</strong></div><p>Đã cộng phí nhập một lần. Tiền yên hiển thị bỏ phần lẻ; phép tính giữ số gốc.</p>`;
+      box.innerHTML = `<div><span>${tr("Tiền hàng")}</span><strong>${escapeHTML(formatJPY(goods))}</strong></div><div><span>Phí nhập chung</span><strong>${escapeHTML(formatJPY(item.freightJPY))}</strong></div><div><span>Tổng vốn · ${item.lines.reduce((n, l) => n + l.quantity, 0)} chiếc</span><strong>${escapeHTML(formatJPY(total))}</strong></div><p>Đã cộng phí nhập một lần. Tiền yên hiển thị bỏ phần lẻ; phép tính giữ số gốc.</p>`;
     } catch {
       box.innerHTML =
-        "<p>Chọn sản phẩm và điền đủ các dòng để xem tổng vốn sau phí.</p>";
+        `<p>${tr("Chọn sản phẩm và điền đủ các dòng để xem tổng vốn sau phí.")}</p>`;
     }
   }
   function lotCards(state, line, original) {
-    return `<details class="lot-picker wide"><summary>Chọn hàng bằng ảnh</summary><label class="field"><span>Tìm sản phẩm / SKU</span><input type="search" data-lot-search placeholder="Tên, màu, size hoặc SKU…"></label><div class="lot-grid">${state.lots
+    return `<details class="lot-picker wide"><summary>${tr("Chọn hàng bằng ảnh")}</summary><label class="field"><span>${tr("Tìm sản phẩm / SKU")}</span><input type="search" data-lot-search placeholder="Tên, màu, size hoặc SKU…"></label><div class="lot-grid">${state.lots
       .map((lot) => {
         const p = state.products.find((p) => p.id === lot.productID),
           held =
@@ -377,7 +378,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
         return [lot.id, `${lotLabel(state, lot)} • có thể bán ${count}`];
       }),
     ];
-    return `<div class="line-card wide" data-line="order" data-id="${escapeHTML(line.id || uuid())}"><div class="form-grid">${select("lotID", "Lô hàng", line.lotID || "", options, true)}${lotCards(state, line, original)}${input("quantity", "Số chiếc", line.quantity ?? 1, { integer: true })}${moneyInput("unitPrice", "Giá bán / chiếc JPY", line.unitPrice ?? "")}</div><button type="button" class="btn danger" data-action="remove-line">Bỏ dòng</button></div>`;
+    return `<div class="line-card wide" data-line="order" data-id="${escapeHTML(line.id || uuid())}"><div class="form-grid">${select("lotID", "Lô hàng", line.lotID || "", options, true)}${lotCards(state, line, original)}${input("quantity", "Số chiếc", line.quantity ?? 1, { integer: true })}${moneyInput("unitPrice", "Giá bán / chiếc JPY", line.unitPrice ?? "")}</div><button type="button" class="btn danger" data-action="remove-line">${tr("Bỏ dòng")}</button></div>`;
   }
   function refundLines(state, orderID, current) {
     const order = state.orders.find((o) => o.id === orderID);
@@ -437,11 +438,11 @@ export function createEditors({ getState, commit, notify, confirm }) {
             input("sku", "SKU duy nhất", record?.sku || "", {
               hint: "Có thể sửa SKU gợi ý trước khi lưu.",
             }) +
-            '<button type="button" class="btn secondary" data-action="suggest-sku">Gợi ý SKU</button>',
+            `<button type="button" class="btn secondary" data-action="suggest-sku">${tr("Gợi ý SKU")}</button>`,
         ) +
         section(
           "Ảnh sản phẩm",
-          '<div class="wide photo-editor"><div data-photo-preview></div><div class="photo-controls"><button type="button" class="btn secondary" data-action="photo-library">Chọn ảnh từ máy</button><button type="button" class="btn secondary" data-action="photo-camera">Chụp ảnh</button><button type="button" class="btn secondary" data-action="photo-remove">Bỏ ảnh</button><small class="muted" data-photo-status>Một ảnh chính. Ảnh được thu nhỏ và lưu trên thiết bị.</small></div><input type="file" data-photo-file accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden><input type="file" data-photo-camera accept="image/*" capture="environment" hidden></div>',
+          `<div class="wide photo-editor"><div data-photo-preview></div><div class="photo-controls"><button type="button" class="btn secondary" data-action="photo-library">${tr("Chọn ảnh từ máy")}</button><button type="button" class="btn secondary" data-action="photo-camera">Chụp ảnh</button><button type="button" class="btn secondary" data-action="photo-remove">Bỏ ảnh</button><small class="muted" data-photo-status>Một ảnh chính. Ảnh được thu nhỏ và lưu trên thiết bị.</small></div><input type="file" data-photo-file accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden><input type="file" data-photo-camera accept="image/*" capture="environment" hidden></div>`,
           "Ảnh dùng chung khi tạo biến thể. Đổi ảnh của một sản phẩm không đổi ảnh của sản phẩm khác.",
         )
       );
@@ -488,7 +489,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
               freightCurrency,
               currencyOptions,
             ) +
-            `<label class="check-line wide" data-freight-choice><input type="checkbox" name="freightOwnFX" ${own ? "checked" : ""}><span>Dùng tỷ giá riêng cho phí nhập</span></label><div data-freight-fx>${purchaseMoney("freightFX", "Tỷ giá phí: VND cho 1 JPY", freightFX)}</div><p class="muted wide" data-freight-inherit></p>` +
+            `<label class="check-line wide" data-freight-choice><input type="checkbox" name="freightOwnFX" ${own ? "checked" : ""}><span>${tr("Dùng tỷ giá riêng cho phí nhập")}</span></label><div data-freight-fx>${purchaseMoney("freightFX", "Tỷ giá phí: VND cho 1 JPY", freightFX)}</div><p class="muted wide" data-freight-inherit></p>` +
             select("allocation", "Chia phí theo", r.allocation || "Số lượng", [
               ["Số lượng", "Số chiếc"],
               ["Giá trị", "Giá trị tiền hàng"],
@@ -497,7 +498,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
         ) +
         section(
           "Các mặt hàng",
-          `<div class="wide" data-lines>${(r.lines?.length ? r.lines : [{}]).map((line) => purchaseLine(state, line)).join("")}</div><button type="button" class="btn secondary wide" data-action="add-purchase-line">＋ Thêm mặt hàng vào đợt này</button>`,
+          `<div class="wide" data-lines>${(r.lines?.length ? r.lines : [{}]).map((line) => purchaseLine(state, line)).join("")}</div><button type="button" class="btn secondary wide" data-action="add-purchase-line">${tr("＋ Thêm mặt hàng vào đợt này")}</button>`,
           "Phiếu mới mặc định Tổng tiền cả dòng hàng. Phiếu cũ giữ cách nhập đã lưu; kiểm tra lựa chọn trước khi sửa.",
         ) +
         `<section class="purchase-total" data-purchase-total aria-live="polite"></section>`
@@ -520,7 +521,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
         ) +
         section(
           "Mặt hàng bán",
-          `<div class="wide" data-lines>${(r.lines?.length ? r.lines : extras.line ? [extras.line] : [{}]).map((line) => orderLine(state, line, record)).join("")}</div><button type="button" class="btn secondary" data-action="add-order-line">＋ Thêm mặt hàng</button>`,
+          `<div class="wide" data-lines>${(r.lines?.length ? r.lines : extras.line ? [extras.line] : [{}]).map((line) => orderLine(state, line, record)).join("")}</div><button type="button" class="btn secondary" data-action="add-order-line">${tr("＋ Thêm mặt hàng")}</button>`,
           "Chọn lô nhập cụ thể; giá vốn theo lô. Mỗi lô chỉ xuất hiện một lần trong đơn.",
         ) +
         section(
@@ -536,7 +537,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
               "Phí bạn trả bưu điện JPY",
               r.shippingCost ?? state.settings.light,
             ) +
-            `<button type="button" class="btn secondary" data-action="shipping-default">Dùng giá gửi mặc định</button>` +
+            `<button type="button" class="btn secondary" data-action="shipping-default">${tr("Dùng giá gửi mặc định")}</button>` +
             moneyInput(
               "shippingCharged",
               "Phí thu khách JPY",
@@ -609,7 +610,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
                 ? ""
                 : suggestCash(state, kind, orderID)),
           ) +
-          `<div data-cash-fx>${moneyInput("fx", "VND cho 1 JPY", r.fx ?? "170")}</div><button type="button" class="btn secondary" data-action="suggest-cash">Điền số tiền còn thu / cần hoàn</button>` +
+          `<div data-cash-fx>${moneyInput("fx", "VND cho 1 JPY", r.fx ?? "170")}</div><button type="button" class="btn secondary" data-action="suggest-cash">${tr("Điền số tiền còn thu / cần hoàn")}</button>` +
           input("note", "Ghi chú", r.note || "", {
             required: false,
             wide: true,
@@ -918,7 +919,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
     const review = document.createElement("section");
     review.dataset.review = "";
     review.className = "review-card";
-    review.innerHTML = `<h3>Xem lại trước khi lưu</h3><dl>${result.rows.map(([label, value]) => `<div><dt>${escapeHTML(label)}</dt><dd>${escapeHTML(value)}</dd></div>`).join("")}</dl><p class="muted">Kiểm tra kỹ số tiền, ngày và ảnh hưởng kho. Chỉ xác nhận khi thông tin đúng.</p><div class="dialog-actions"><button type="button" class="btn secondary" data-action="back">Quay lại sửa</button><button type="button" class="btn primary" data-action="confirm">Xác nhận lưu</button></div>`;
+    review.innerHTML = `<h3>Xem lại trước khi lưu</h3><dl>${result.rows.map(([label, value]) => `<div><dt>${escapeHTML(tr(label))}</dt><dd>${escapeHTML(value)}</dd></div>`).join("")}</dl><p class="muted">Kiểm tra kỹ số tiền, ngày và ảnh hưởng kho. Chỉ xác nhận khi thông tin đúng.</p><div class="dialog-actions"><button type="button" class="btn secondary" data-action="back">${tr("Quay lại sửa")}</button><button type="button" class="btn primary" data-action="confirm">Xác nhận lưu</button></div>`;
     dialog.querySelector("[data-body]").append(review);
     review.querySelector('[data-action="confirm"]').focus();
   }
@@ -1075,7 +1076,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
       )
         .map(
           ([id, label]) =>
-            `<option value="${escapeHTML(id)}" ${id === current ? "selected" : ""}>${escapeHTML(label)}</option>`,
+            `<option value="${escapeHTML(id)}" ${id === current ? "selected" : ""}>${escapeHTML(tr(label))}</option>`,
         )
         .join("");
     }
@@ -1088,7 +1089,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
       )
         .map(
           ([id, label]) =>
-            `<option value="${escapeHTML(id)}">${escapeHTML(label)}</option>`,
+            `<option value="${escapeHTML(id)}">${escapeHTML(tr(label))}</option>`,
         )
         .join("");
     }
@@ -1266,7 +1267,7 @@ export function createEditors({ getState, commit, notify, confirm }) {
               })()
             : null,
       };
-      dialog.innerHTML = `<div class="dialog-head"><div><p class="muted">${record ? "Chỉnh sửa" : "Thêm mới"}</p><h2>${escapeHTML(titles[type] || "Nhập liệu")}</h2></div><button type="button" class="btn secondary" data-action="close" aria-label="Đóng biểu mẫu">Đóng</button></div><div class="error" data-editor-error tabindex="-1" role="alert" hidden></div><div data-body><form novalidate><div>${formMarkup(type, record, extras, getState())}</div><details class="form-section"><summary>Hướng dẫn nhập nhanh</summary><p class="muted">Phiếu nhập tự chia nhóm hàng nghìn: gõ 3151000 sẽ hiện 3.151.000. Dùng dấu phẩy cho phần lẻ. Ở biểu mẫu khác, nhập số liền không phân cách; ví dụ 170000 hoặc 10,5 cho số giờ. Ngày được tính theo giờ Nhật. Bấm Xem lại để kiểm tra, sau đó Xác nhận lưu. Không mất dòng hàng đang nhập khi thêm mặt hàng khác.</p></details><div class="dialog-actions"><button type="button" class="btn secondary" data-action="close">Hủy</button><button type="submit" class="btn primary">${simple() ? "Lưu" : "Xem lại trước khi lưu"}</button></div></form></div>`;
+      dialog.innerHTML = `<div class="dialog-head"><div><p class="muted">${record ? "Chỉnh sửa" : "Thêm mới"}</p><h2>${escapeHTML(titles[type] || "Nhập liệu")}</h2></div><button type="button" class="btn secondary" data-action="close" aria-label="Đóng biểu mẫu">Đóng</button></div><div class="error" data-editor-error tabindex="-1" role="alert" hidden></div><div data-body><form novalidate><div>${formMarkup(type, record, extras, getState())}</div><details class="form-section"><summary>${tr("Hướng dẫn nhập nhanh")}</summary><p class="muted">Phiếu nhập tự chia nhóm hàng nghìn: gõ 3151000 sẽ hiện 3.151.000. Dùng dấu phẩy cho phần lẻ. Ở biểu mẫu khác, nhập số liền không phân cách; ví dụ 170000 hoặc 10,5 cho số giờ. Ngày được tính theo giờ Nhật. Bấm Xem lại để kiểm tra, sau đó Xác nhận lưu. Không mất dòng hàng đang nhập khi thêm mặt hàng khác.</p></details><div class="dialog-actions"><button type="button" class="btn secondary" data-action="close">Hủy</button><button type="submit" class="btn primary">${simple() ? "Lưu" : "Xem lại trước khi lưu"}</button></div></form></div>`;
       toggleFields();
       if (type === "product") {
         updatePhoto();
