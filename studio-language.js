@@ -1,5 +1,6 @@
 const preferencesKey = 'camshop-language';
 const japanese = {
+  'Chào bạn, đây là góc nhìn cửa hàng':'こんにちは。今日のお店の状況です',
   "Về CamShop": "CamShopに戻る",
   "Mật khẩu cũ": "以前のパスワード",
   "CamShop mới mở trực tiếp, không còn khóa truy cập. Nhập mật khẩu cũ một lần để chuyển sổ mã hóa trên thiết bị này.": "以前の暗号化された帳簿を移行するには、この端末で以前のパスワードを一度入力してください。",
