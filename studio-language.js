@@ -1,5 +1,9 @@
 const preferencesKey = 'camshop-language';
 const japanese = {
+  'Xuất toàn bộ tháng':'月次データを一括出力',
+  'Tháng báo cáo':'対象月',
+  'Tải CSV để nhập Excel':'Excel用CSVをダウンロード',
+  'Chọn tháng hợp lệ.':'有効な対象月を選択してください。',
   'Chào bạn, đây là góc nhìn cửa hàng':'こんにちは。今日のお店の状況です',
   "Về CamShop": "CamShopに戻る",
   "Mật khẩu cũ": "以前のパスワード",

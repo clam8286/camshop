@@ -1,6 +1,10 @@
-# CamShop 1.5.6
+# CamShop 1.5.7
 
 CamShop quản lý bán quần áo tại Nhật bằng tiếng Việt trên iPhone và Mac. GitHub Pages phục vụ giao diện. IndexedDB của từng trình duyệt giữ sổ và ảnh. Dùng ZIP để chuyển giữa thiết bị.
+
+## Bản 1.5.7
+
+Báo cáo có nút Xuất toàn bộ tháng để tải CSV tương thích với macro Excel CamShop.
 
 ## Bản 1.5.6
 
