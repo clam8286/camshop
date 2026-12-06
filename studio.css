@@ -103,3 +103,18 @@ html.dark .brand .logo-dark{display:block}
 html.dark .brand{background:var(--sidebar)}
 html.dark .demo-pill{background:#392e3c;color:#f4eaf0}
 html.dark .demo-pill .status-dot{background:#86d4ac}
+
+.stock-selection{margin:0 0 12px;flex-wrap:wrap}
+.unit-cost{font-size:.8rem}
+.draft-product{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.draft-thumb{padding:0;border:0;background:transparent;flex:none}
+.draft-thumb img{display:block;width:42px;height:48px;object-fit:cover;border-radius:5px}
+.line-currency{grid-column:1/-1;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+.line-currency label{display:flex;align-items:center;gap:5px}
+.line-currency select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+body.dark .line-currency select{color-scheme:dark}
+.line-currency [data-fx]{width:6rem}
+.line-currency [data-unit-cost],.line-currency [data-draft-photo]{flex-basis:100%}
+.line-currency [data-draft-photo] img{max-width:100%;max-height:55vh;object-fit:contain}
+
+html.dark .line-currency select,body.dark .line-currency select{color-scheme:dark;background:var(--panel);color:var(--ink)}
